@@ -2,6 +2,20 @@
 
 Splunky adds an "Ask Splunky about this search" entry to the event menu of Splunk. Click it on any search result and a dashboard opens with that search already loaded. You write a question, check what will be sent, and the rows go to the LLM you configured in the Generic LLM Connector add-on.
 
+## Why it exists
+
+Reading a pile of log lines is slow, and an LLM is good at grouping them, counting them and pointing at what repeats. The usual way to get that help is to copy the rows out of Splunk and paste them into a chat window. That has three problems: the copy is manual and breaks the flow of an investigation, nothing removes passwords, tokens or personal data from what you paste, and nobody knows how much text, and so how many tokens, went to the model.
+
+I built Splunky for the ingress monitoring dashboards of my own platform team. The on-call question was always the same: this vhost looks wrong, what do its logs say? The answer needed an LLM, but it could not be a button that spends tokens on its own or sends raw logs. The part that answers "what do these rows say?" turned out to be independent of that dashboard, so it became this app.
+
+## Why you would use it
+
+- One click from the event. No copying, no new tab with a chat, no loss of the search you were looking at.
+- What leaves Splunk is visible. The page shows the exact prompt before anything is sent, already masked: bearer tokens, values after `password`, `token`, `secret` and similar keys, emails, UUIDs, IPv4 addresses, IBANs, long hex strings and long numbers.
+- Tokens are counted before you pay for them. The prompt size is estimated and split into instructions, question and data, and nothing is sent until you set "Send to model" to Yes. Changing anything sets it back to No.
+- It runs inside Splunk, on the LLM connection your administrators already configured in the Generic LLM Connector. No extra service, no new credentials, no change to your search heads beyond one app.
+- The question and the instructions are plain text boxes. Ask something different, or change the role the model plays, without touching the app.
+
 ## Requirements
 
 - Splunk Enterprise 10.0 or later (the version range of the add-on below).
