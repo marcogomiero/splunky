@@ -1,0 +1,4 @@
+# Shared globally so the workflow action appears in every app, including Search.
+[]
+access = read : [ * ], write : [ admin ]
+export = system
