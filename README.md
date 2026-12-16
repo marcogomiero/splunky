@@ -2,6 +2,8 @@
 
 Splunky adds an "Ask Splunky about this search" entry to the event menu of Splunk. Click it on any search result and a dashboard opens with that search already loaded. You write a question, check what will be sent, and the rows go to the LLM you configured in the Generic LLM Connector add-on.
 
+![Splunky page: question, masked data counters, token bar and the answer of the model](docs/images/splunky-page-example.png)
+
 ## Why it exists
 
 Reading a pile of log lines is slow, and an LLM is good at grouping them, counting them and pointing at what repeats. The usual way to get that help is to copy the rows out of Splunk and paste them into a chat window. That has three problems: the copy is manual and breaks the flow of an investigation, nothing removes passwords, tokens or personal data from what you paste, and nobody knows how much text, and so how many tokens, went to the model.
@@ -44,6 +46,9 @@ To build the package from this repository run `./build-package.sh`; the archive 
 
 1. Run any search that returns events, for example `index=_internal log_level=ERROR | head 20`.
 2. Click an event, open the event menu, choose "Ask Splunky about this search". The page opens in a new tab with the search id already filled in.
+
+![The event menu with the entry Ask Splunky about this search](docs/images/splunky-event-menu-example.png)
+
 3. Edit the question and, if you want, the instructions for the model. The default question asks what is happening in the results.
 4. Read the status line: rows in the sample, masked values and the prompt size in tokens.
 5. Set "Send to model" to "Yes, use tokens". The answer appears below, with the token count.
@@ -88,8 +93,9 @@ The default instructions tell the model that these markers stand for removed val
 | File | Purpose |
 | --- | --- |
 | `splunky/default/data/ui/views/splunky-search.xml` | The dashboard: searches `ctx` and `ai_llm`, inputs, token panels, prompt viewer, answer |
-| `splunky/appserver/static/splunky-search.js` | Two multi-line boxes bound to the tokens `question` and `instr` |
+| `splunky/appserver/static/splunky-search.js` | Two multi-line boxes bound to the tokens `question` and `instr`, and the banner moved to the top |
 | `splunky/default/workflow_actions.conf` | The event menu entry |
+| `splunky/appserver/static/splunky-logo.svg`, `appIcon.png`, `appIcon_2x.png` | Logo in the banner and app icons |
 | `splunky/default/data/ui/nav/default.xml` | App menu |
 | `splunky/metadata/default.meta` | Global sharing, so the menu entry shows in every app |
 

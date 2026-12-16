@@ -11,6 +11,8 @@
  *   - When a textarea loses focus it writes the text back to the token. The question is kept on one line (newlines become spaces).
  *     The instructions use " // " between lines in the token, because the search splits on that string; the textarea shows real lines.
  *   - Every edit also sets the confirm dropdown back to No, unsets ai_go and zeroes tok_risp, so editing never calls the model.
+ *   - Moves the banner row (#spb) above the input fieldset, so the banner is the first thing on the page. If the fieldset is not
+ *     found the banner stays where the XML puts it, as the first row under the inputs.
  */
 require(['jquery', 'splunkjs/mvc', 'splunkjs/mvc/simplexml/ready!'], function ($, mvc) {
   var tokens = mvc.Components.get('default');
@@ -49,6 +51,21 @@ require(['jquery', 'splunkjs/mvc', 'splunkjs/mvc/simplexml/ready!'], function ($
   function asText(value) {
     return String(value === undefined || value === null ? '' : value);
   }
+
+  (function moveBanner() {
+    var tries = 0;
+    var timer = setInterval(function () {
+      var row = $('#spb').closest('.dashboard-row');
+      var fieldset = $('.dashboard-body .fieldset').first();
+      tries += 1;
+      if (row.length && fieldset.length) {
+        clearInterval(timer);
+        fieldset.before(row);
+      } else if (tries > 100) {
+        clearInterval(timer);
+      }
+    }, 300);
+  })();
 
   bind('spk_q', 'question',
     function (v) { return asText(v); },

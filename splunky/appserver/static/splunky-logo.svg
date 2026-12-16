@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Splunky logo">
+  <rect width="48" height="48" rx="11" fill="#ffffff"/>
+  <path d="M10 10h28a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H23l-9 8v-8h-4a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z" fill="#65A637"/>
+  <path d="M24 13.5l2.3 6.2 6.2 2.3-6.2 2.3-2.3 6.2-2.3-6.2-6.2-2.3 6.2-2.3z" fill="#ffffff"/>
+</svg>
