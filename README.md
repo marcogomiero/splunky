@@ -11,7 +11,7 @@ I built Splunky for the ingress monitoring dashboards of my own platform team. T
 ## Why you would use it
 
 - One click from the event. No copying, no new tab with a chat, no loss of the search you were looking at.
-- What leaves Splunk is visible. The page shows the exact prompt before anything is sent, already masked: bearer tokens, values after `password`, `token`, `secret` and similar keys, emails, UUIDs, IPv4 addresses, IBANs, long hex strings and long numbers.
+- Sensitive values are masked before the prompt is built: bearer tokens, values after `password`, `token`, `secret` and similar keys, emails, UUIDs, IPv4 addresses, IBANs, long hex strings and long numbers. The page shows how many values were replaced.
 - Tokens are counted before you pay for them. The prompt size is estimated and split into instructions, question and data, and nothing is sent until you set "Send to model" to Yes. Changing anything sets it back to No.
 - It runs inside Splunk, on the LLM connection your administrators already configured in the Generic LLM Connector. No extra service, no new credentials, no change to your search heads beyond one app.
 - The question and the instructions are plain text boxes. Ask something different, or change the role the model plays, without touching the app.
@@ -45,7 +45,7 @@ To build the package from this repository run `./build-package.sh`; the archive 
 1. Run any search that returns events, for example `index=_internal log_level=ERROR | head 20`.
 2. Click an event, open the event menu, choose "Ask Splunky about this search". The page opens in a new tab with the search id already filled in.
 3. Edit the question and, if you want, the instructions for the model. The default question asks what is happening in the results.
-4. Read the prompt (button "Click here to show or hide the prompt"). It is the exact text that would be sent, already masked.
+4. Read the status line: rows in the sample, masked values and the prompt size in tokens.
 5. Set "Send to model" to "Yes, use tokens". The answer appears below, with the token count.
 
 For a search that ends with `stats` or `table`, the result tables have no event menu. Open Inspect Job, copy the search id, open the Splunky page from the app menu, paste the id in "Search ID (sid)" and choose "Results (stats, table)".
