@@ -25,7 +25,7 @@ Splunky keeps Markdown documents in Splunk and can add them to the prompt as ref
 
 ![The Documents page: list on the left, editor and rendered preview on the right](docs/images/splunky-documents-example.png)
 
-- **Load examples** saves four sample documents that ship with the app: a 5xx triage runbook, a slow responses runbook, a pod restarts and OOMKilled runbook and a service ownership template. Titles that already exist are skipped, so the button can be used again without duplicates. The files are in `splunky/appserver/static/examples`.
+- **Load examples** saves four sample documents that ship with the app: a 5xx triage runbook, a slow responses runbook, a pod restarts and OOMKilled runbook and a service ownership template. Titles that already exist are skipped, so the button can be used again without duplicates. The same files are in the `examples` folder of the repository, for import with Import .md.
 - **New** opens an empty editor. **Import .md** reads one or more local files and saves each as a document, with the file name as title.
 - The preview renders the Markdown next to the editor. **Download .md** gives the document back as a file, **Delete** asks for a second click.
 - Clicking the document that is already open closes the editor and the preview.
@@ -112,7 +112,7 @@ The default instructions tell the model that these markers stand for removed val
 | `splunky/appserver/static/splunky-search.js` | Two multi-line boxes bound to the tokens `question` and `instr`, and the banner moved to the top |
 | `splunky/default/workflow_actions.conf` | The event menu entry |
 | `splunky/default/data/ui/views/splunky-docs.xml`, `splunky/appserver/static/splunky-docs.js` | The Documents page |
-| `splunky/appserver/static/examples/` | The sample Markdown documents and `index.json` with their titles and tags |
+| `examples/` | The sample Markdown documents, also embedded in `splunky-docs.js` |
 | `splunky/appserver/static/marked.min.js`, `purify.min.js` | Markdown renderer and sanitizer, licenses in `THIRD-PARTY-NOTICES.txt` |
 | `splunky/default/collections.conf`, `transforms.conf` | KV store collection and lookup `splunky_docs` |
 | `splunky/appserver/static/splunky-logo.svg`, `appIcon.png`, `appIcon_2x.png` | Logo in the banner and app icons |

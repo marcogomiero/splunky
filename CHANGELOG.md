@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2
+
+- The sample documents are embedded in splunky-docs.js, so Load examples does not depend on extra static files.
+- Error messages on the Documents page show the HTTP status and a short text.
+
 ## 1.1.0
 
 - Documents page: store, edit, import and preview Markdown documents in the KV store collection splunky_docs.
