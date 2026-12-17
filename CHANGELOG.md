@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- app.manifest, [id] stanza and license files in the package.
+- The role sc_admin can write the shared objects.
+
 ## 1.1.2
 
 - The sample documents are embedded in splunky-docs.js, so Load examples does not depend on extra static files.
