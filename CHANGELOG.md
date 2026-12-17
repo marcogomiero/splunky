@@ -4,6 +4,7 @@
 
 - Documents page: store, edit, import and preview Markdown documents in the KV store collection splunky_docs.
 - Reference documents: select saved documents on the search page and add them to the prompt, masked, with a Documents segment in the token bar.
+- Load examples button with four sample runbooks.
 - Banner and app icons.
 
 ## 1.0.0
