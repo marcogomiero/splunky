@@ -10,12 +10,13 @@
  *     Writes carry the CSRF token from the cookie splunkweb_csrf_token_<port> in the header X-Splunk-Form-Key.
  *   - The preview renders the Markdown with marked and passes the result through DOMPurify before it is put in the page.
  *   - Clicking the document that is already open closes the editor and the preview.
+ *   - Load examples saves the sample documents of appserver/static/examples that are not stored yet.
  *   - Import .md reads each selected file in the browser and saves it as a document, with the file name (no extension) as title.
  */
 require(['jquery', 'splunk.util', '../app/splunky/marked.min', '../app/splunky/purify.min', 'splunkjs/mvc/simplexml/ready!'],
   function ($, su, markedMod, purifyMod) {
   var L = { none: 'No documents yet. Use New or Import .md.', needtitle: 'The title is required.', toobig: 'File too large: ', err: 'Error: ', saved: 'Saved.',
-            deleted: 'Deleted.', imported: 'Imported: ', updated: 'Updated', delconf: 'Click again to delete', del: 'Delete' };
+            examples: 'Examples added: ', deleted: 'Deleted.', imported: 'Imported: ', updated: 'Updated', delconf: 'Click again to delete', del: 'Delete' };
   var MAXCHARS = 500000;
   var base = su.make_url('/splunkd/__raw/servicesNS/nobody/splunky/storage/collections/data/splunky_docs');
   var docs = [];
@@ -174,6 +175,26 @@ require(['jquery', 'splunk.util', '../app/splunky/marked.min', '../app/splunky/p
     next();
   }
 
+  function loadExamples() {
+    var base = su.make_url('/static/app/splunky/examples/');
+    status('...');
+    $.ajax({ url: base + 'index.json', dataType: 'json', cache: false }).done(function (idx) {
+      var have = {}, done = 0;
+      $.each(docs, function (i, d) { have[d.title] = true; });
+      var list = $.grep(idx, function (e) { return !have[e.title]; });
+      function next() {
+        if (!list.length) { loadList(function () { status(L.examples + done); }); return; }
+        var e = list.shift();
+        $.ajax({ url: base + e.file, dataType: 'text', cache: false }).done(function (text) {
+          var doc = { title: e.title, tags: e.tags || '', content: text, size: text.length, updated: Math.floor(Date.now() / 1000) };
+          api('POST', '', doc).done(function () { done += 1; next(); }).fail(function (xhr) { fail(xhr); next(); });
+        }).fail(function (xhr) { fail(xhr); next(); });
+      }
+      next();
+    }).fail(fail);
+  }
+
+  $('#spd-ex').on('click', loadExamples);
   $('#spd-new').on('click', newDoc);
   $('#spd-save').on('click', save);
   $('#spd-del').on('click', remove);

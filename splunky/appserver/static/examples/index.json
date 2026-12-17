@@ -1,0 +1,6 @@
+[
+  {"file": "nginx-ingress-5xx-triage.md", "title": "nginx-ingress-5xx-triage", "tags": "runbook,ingress,5xx"},
+  {"file": "nginx-ingress-slow-responses.md", "title": "nginx-ingress-slow-responses", "tags": "runbook,ingress,latency"},
+  {"file": "kubernetes-pod-restarts-oomkilled.md", "title": "kubernetes-pod-restarts-oomkilled", "tags": "runbook,kubernetes,oom"},
+  {"file": "service-ownership-template.md", "title": "service-ownership-template", "tags": "template"}
+]

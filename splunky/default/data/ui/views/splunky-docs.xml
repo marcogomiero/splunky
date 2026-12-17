@@ -6,6 +6,7 @@
     KV store collection splunky_docs through the REST endpoint storage/collections/data/splunky_docs.
     Usage examples:
       /app/splunky/splunky-docs                  list, open, edit, import and delete documents
+      Load examples                              saves the sample runbooks shipped in appserver/static/examples that are not stored yet
       Import .md                                 reads one or more local .md files and saves each as a document (title = file name)
     After changing splunky-docs.js open http://<host>:8000/en-US/_bump and click Bump version.
   -->
@@ -61,6 +62,7 @@
           <div class="spd-side">
             <div class="spd-btns">
               <button class="spd-b main" id="spd-new" type="button">New</button>
+              <button class="spd-b" id="spd-ex" type="button">Load examples</button>
               <label class="spd-fl" for="spd-file">Import .md</label>
               <input type="file" id="spd-file" accept=".md,.markdown,.txt" multiple="multiple" style="display:none"/>
             </div>
