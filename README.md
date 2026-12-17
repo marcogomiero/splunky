@@ -16,7 +16,22 @@ I built Splunky for the ingress monitoring dashboards of my own platform team. T
 - Sensitive values are masked before the prompt is built: bearer tokens, values after `password`, `token`, `secret` and similar keys, emails, UUIDs, IPv4 addresses, IBANs, long hex strings and long numbers. The page shows how many values were replaced.
 - Tokens are counted before you pay for them. The prompt size is estimated and split into instructions, question and data, and nothing is sent until you set "Send to model" to Yes. Changing anything sets it back to No.
 - It runs inside Splunk, on the LLM connection your administrators already configured in the Generic LLM Connector. No extra service, no new credentials, no change to your search heads beyond one app.
+- Runbooks and notes live next to the data. Markdown documents saved in Splunk can be added to the prompt as reference, so the model answers with your procedures in front of it.
 - The question and the instructions are plain text boxes. Ask something different, or change the role the model plays, without touching the app.
+
+## Documents
+
+Splunky keeps Markdown documents in Splunk and can add them to the prompt as reference. Open Documents from the app menu.
+
+![The Documents page: list on the left, editor and rendered preview on the right](docs/images/splunky-documents-example.png)
+
+- **New** opens an empty editor. **Import .md** reads one or more local files and saves each as a document, with the file name as title.
+- The preview renders the Markdown next to the editor. **Download .md** gives the document back as a file, **Delete** asks for a second click.
+- Clicking the document that is already open closes the editor and the preview.
+- Documents are stored in the KV store collection `splunky_docs`, so a search head cluster replicates them by itself. Everybody can read them, and the roles `admin` and `power` can write.
+- Tags are free text separated by commas and can be used in your own searches: `| inputlookup splunky_docs | where like(tags,"%runbook%") | table title content`.
+
+On the search page the input "Reference documents" lists the saved documents. Select one or more and their text goes into the prompt after the question, under "Reference documents:". The documents go through the same masking as the rows, are cut to 8000 characters in total, and show up as a "Documents" segment in the token bar.
 
 ## Requirements
 
@@ -95,9 +110,12 @@ The default instructions tell the model that these markers stand for removed val
 | `splunky/default/data/ui/views/splunky-search.xml` | The dashboard: searches `ctx` and `ai_llm`, inputs, token panels, prompt viewer, answer |
 | `splunky/appserver/static/splunky-search.js` | Two multi-line boxes bound to the tokens `question` and `instr`, and the banner moved to the top |
 | `splunky/default/workflow_actions.conf` | The event menu entry |
+| `splunky/default/data/ui/views/splunky-docs.xml`, `splunky/appserver/static/splunky-docs.js` | The Documents page |
+| `splunky/appserver/static/marked.min.js`, `purify.min.js` | Markdown renderer and sanitizer, licenses in `THIRD-PARTY-NOTICES.txt` |
+| `splunky/default/collections.conf`, `transforms.conf` | KV store collection and lookup `splunky_docs` |
 | `splunky/appserver/static/splunky-logo.svg`, `appIcon.png`, `appIcon_2x.png` | Logo in the banner and app icons |
 | `splunky/default/data/ui/nav/default.xml` | App menu |
-| `splunky/metadata/default.meta` | Global sharing, so the menu entry shows in every app |
+| `splunky/metadata/default.meta` | Global sharing, so the menu entry shows in every app, and write access to the documents |
 
 Splunk Web caches static files. After changing the JavaScript, open `http://<host>:8000/en-US/_bump` and click Bump version.
 

@@ -2,3 +2,11 @@
 []
 access = read : [ * ], write : [ admin ]
 export = system
+
+[collections/splunky_docs]
+access = read : [ * ], write : [ admin, power ]
+export = system
+
+[transforms/splunky_docs]
+access = read : [ * ], write : [ admin ]
+export = system

@@ -1,0 +1,8 @@
+Third-party software bundled in appserver/static
+
+marked 4.3.0, appserver/static/marked.min.js
+  Copyright (c) 2011-2023, Christopher Jeffrey. MIT License. https://github.com/markedjs/marked
+
+DOMPurify 3.2.6, appserver/static/purify.min.js
+  Copyright 2025 Dr.-Ing. Mario Heiderich, Cure53. Dual licensed under the Apache License 2.0 and the Mozilla Public License 2.0.
+  https://github.com/cure53/DOMPurify

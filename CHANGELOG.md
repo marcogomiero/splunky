@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Documents page: store, edit, import and preview Markdown documents in the KV store collection splunky_docs.
+- Reference documents: select saved documents on the search page and add them to the prompt, masked, with a Documents segment in the token bar.
+- Banner and app icons.
+
 ## 1.0.0
 
 - Event menu entry "Ask Splunky about this search".

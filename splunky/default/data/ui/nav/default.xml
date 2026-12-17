@@ -1,4 +1,5 @@
 <nav>
   <view name="splunky-search" default="true" />
+  <view name="splunky-docs" />
   <view name="search" />
 </nav>

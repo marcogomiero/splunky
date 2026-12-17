@@ -1,0 +1,95 @@
+<dashboard version="1.1" theme="dark" script="splunky-docs.js">
+  <label>Splunky: documents</label>
+  <description>Markdown documents the LLM can use as reference. Stored in the KV store, shared by all search heads.</description>
+  <!--
+    Splunky documents page. The whole page lives in the html panel "spd" and in appserver/static/splunky-docs.js, which talks to the
+    KV store collection splunky_docs through the REST endpoint storage/collections/data/splunky_docs.
+    Usage examples:
+      /app/splunky/splunky-docs                  list, open, edit, import and delete documents
+      Import .md                                 reads one or more local .md files and saves each as a document (title = file name)
+    After changing splunky-docs.js open http://<host>:8000/en-US/_bump and click Bump version.
+  -->
+  <row>
+    <panel id="spb">
+      <html>
+        <style>
+          #spb .spk-banner { display: flex; align-items: center; gap: 16px; background: #65A637; border-radius: 4px; padding: 12px 20px; }
+          #spb .spk-banner img { width: 40px; height: 40px; }
+          #spb .spk-banner span { color: #ffffff; font-size: 26px; font-weight: bold; letter-spacing: 0.5px; font-family: "Splunk Platform Mono", Menlo, Consolas, monospace; }
+        </style>
+        <div class="spk-banner">
+          <img src="/static/app/splunky/splunky-logo.svg" alt="Splunky logo"/>
+          <span>splunky/ai</span>
+        </div>
+      </html>
+    </panel>
+  </row>
+  <row>
+    <panel id="spd">
+      <html>
+        <style>
+          #spd .spd-wrap { display: flex; gap: 16px; align-items: flex-start; }
+          #spd .spd-side { width: 300px; flex: none; }
+          #spd .spd-main { flex: 1; min-width: 0; }
+          #spd input.spd-in, #spd textarea.spd-in { width: 100%; box-sizing: border-box; background: #1a1c20; color: #e6e6e6; border: 1px solid #3c444d; border-radius: 3px; padding: 7px 9px; font-size: 14px; font-family: inherit; }
+          #spd textarea.spd-in { line-height: 1.45; resize: vertical; font-family: "Splunk Platform Mono", Menlo, Consolas, monospace; font-size: 13px; }
+          #spd label.spd-lb { display: block; margin: 10px 0 4px 0; font-weight: bold; }
+          #spd .spd-btns { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+          #spd button.spd-b, #spd label.spd-fl { background: #2c343a; color: #e6e6e6; border: 1px solid #4a535b; border-radius: 3px; padding: 6px 12px; font-size: 13px; cursor: pointer; display: inline-block; }
+          #spd button.spd-b.main { background: #65A637; border-color: #65A637; color: #ffffff; font-weight: bold; }
+          #spd button.spd-b.warn { border-color: #d6563c; }
+          #spd .spd-list { margin-top: 8px; max-height: 560px; overflow: auto; }
+          #spd .spd-item { padding: 8px 10px; border-bottom: 1px solid #2c343a; cursor: pointer; }
+          #spd .spd-item:hover { background: #232a30; }
+          #spd .spd-item.on { background: #1f3a15; border-left: 3px solid #65A637; }
+          #spd .spd-item .t { font-weight: bold; }
+          #spd .spd-item .m { color: #9aa4ae; font-size: 12px; }
+          #spd .spd-status { color: #9aa4ae; font-size: 13px; min-height: 18px; }
+          #spd .spd-empty { color: #9aa4ae; padding: 20px 0; }
+          #spd h4.spd-ph { margin: 16px 0 6px 0; }
+          #spd .spd-prev { background: #1e2327; border-radius: 3px; padding: 4px 16px 12px 16px; line-height: 1.55; }
+          #spd .spd-prev h1, #spd .spd-prev h2, #spd .spd-prev h3 { margin: 16px 0 8px 0; }
+          #spd .spd-prev code { background: #2c343a; padding: 1px 5px; border-radius: 3px; font-family: "Splunk Platform Mono", Menlo, Consolas, monospace; font-size: 12.5px; }
+          #spd .spd-prev pre { background: #14181b; padding: 10px 12px; border-radius: 3px; overflow: auto; }
+          #spd .spd-prev pre code { background: none; padding: 0; }
+          #spd .spd-prev table { border-collapse: collapse; margin: 8px 0; }
+          #spd .spd-prev th, #spd .spd-prev td { border: 1px solid #3c444d; padding: 5px 10px; text-align: left; }
+          #spd .spd-prev blockquote { border-left: 3px solid #4a535b; margin: 8px 0; padding: 2px 12px; color: #c3cbd4; }
+          #spd .spd-prev a { color: #6fb7e8; }
+        </style>
+        <div class="spd-wrap">
+          <div class="spd-side">
+            <div class="spd-btns">
+              <button class="spd-b main" id="spd-new" type="button">New</button>
+              <label class="spd-fl" for="spd-file">Import .md</label>
+              <input type="file" id="spd-file" accept=".md,.markdown,.txt" multiple="multiple" style="display:none"/>
+            </div>
+            <input class="spd-in" id="spd-search" type="text" placeholder="Search documents"/>
+            <div class="spd-list" id="spd-list"></div>
+          </div>
+          <div class="spd-main">
+            <div class="spd-empty" id="spd-empty">Select a document or create a new one.</div>
+            <div id="spd-editor" style="display:none">
+              <label class="spd-lb" for="spd-title">Title</label>
+              <input class="spd-in" id="spd-title" type="text"/>
+              <label class="spd-lb" for="spd-tags">Tags (comma separated)</label>
+              <input class="spd-in" id="spd-tags" type="text"/>
+              <label class="spd-lb" for="spd-content">Content (Markdown)</label>
+              <textarea class="spd-in" id="spd-content" rows="16"></textarea>
+              <div class="spd-btns">
+                <button class="spd-b main" id="spd-save" type="button">Save</button>
+                <button class="spd-b" id="spd-dl" type="button">Download .md</button>
+                <button class="spd-b warn" id="spd-del" type="button">Delete</button>
+              </div>
+            </div>
+            <div class="spd-status" id="spd-status"></div>
+            <div id="spd-prevbox" style="display:none">
+              <h4 class="spd-ph">Preview</h4>
+              <div class="spd-prev" id="spd-prev"></div>
+            </div>
+          </div>
+        </div>
+      </html>
+    </panel>
+  </row>
+</dashboard>
