@@ -1,0 +1,186 @@
+<form version="1.1" theme="dark" script="splunky-ask.js,splunky-examples.js">
+  <label>Splunky: examples</label>
+  <description>How to use Splunky in a dashboard and in a search.</description>
+  <!--
+    Usage examples:
+      /app/splunky/splunky-examples        opens this dashboard
+    To embed Splunky in another dashboard: add script="splunky:splunky-ask.js" to the root element, set the token splunky_sid in the done block of the search
+    whose results must be read, and add <row><panel ref="splunky-ask"/></row>.
+  -->
+  <init>
+    <set token="ex_q">index=_internal (log_level=ERROR OR log_level=WARN) earliest=-60m | stats count by component log_level | sort - count</set>
+    <set token="splunky_mode">f</set>
+    <set token="splunky_wake_t">0</set>
+  </init>
+  <row>
+    <panel>
+      <html>
+        <style>
+.spkx-banner { display: flex; align-items: center; gap: 16px; background: #65A637; border-radius: 4px; padding: 12px 20px; }
+.spkx-banner img { width: 40px; height: 40px; }
+.spkx-banner span { color: #ffffff; font-size: 26px; font-weight: bold; letter-spacing: 0.5px; font-family: "Splunk Platform Mono", Menlo, Consolas, monospace; }
+        </style>
+        <div class="spkx-banner">
+          <img src="/static/app/splunky/splunky-logo.svg" alt="Splunky logo"/>
+          <span>splunky/ai</span>
+        </div>
+      </html>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <style>
+.spke h2 { margin: 6px 0 6px 0; padding-left: 10px; border-left: 4px solid #65A637; font-size: 20px; }
+.spke p { margin: 4px 0; font-size: 13px; }
+.spke pre { background: #1b1f23; border: 1px solid #2c343a; padding: 8px; color: #e6e6e6; font-size: 12px; margin: 4px 0; white-space: pre-wrap; }
+.spke table { border-collapse: collapse; margin: 4px 0; }
+.spke td { border-bottom: 1px solid #2c343a; padding: 2px 14px 2px 0; vertical-align: top; font-size: 12px; }
+.spke .spke-lb { color: #9aa5ad; font-size: 11px; margin-top: 8px; }
+        </style>
+        <div class="spke">
+          <h2>1. Splunky in a dashboard</h2>
+          <p>The splunky-ask panel brings the bot, the menus, the question and the answer about the results of one of its searches into a dashboard. The model is off by default: it starts from the button or from Automatic send. The Wake up menu (Off, 5, 10, 15, 30, 60 minutes) wakes Splunky: it runs the playbook, or reruns the dashboard search if that search uses the token splunky_wake_t.</p>
+          <p class="spke-lb">In the host dashboard:</p>
+          <pre>&lt;dashboard version="1.1" theme="dark" script="splunky:splunky-ask.js"&gt;
+  &lt;search id="mysearch"&gt;
+    &lt;query&gt;index=... | stats count by ...&lt;/query&gt;
+    &lt;done&gt;&lt;set token="splunky_sid"&gt;$job.sid$&lt;/set&gt;&lt;/done&gt;
+  &lt;/search&gt;
+  &lt;row&gt;&lt;panel ref="splunky-ask"/&gt;&lt;/row&gt;
+&lt;/dashboard&gt;</pre>
+          <table><tr><td><code>splunky_sid</code></td><td>job to read, set by the search with $job.sid$</td></tr><tr><td><code>splunky_mode</code></td><td>f results, t events (default f)</td></tr><tr><td><code>splunky_rows</code></td><td>rows read (default 50)</td></tr><tr><td><code>splunky_docs</code></td><td>reference documents, keys in double quotes</td></tr><tr><td><code>splunky_tags</code></td><td>tags of the documents attached automatically</td></tr><tr><td><code>splunky_istr</code></td><td>instructions, lines separated by " // "</td></tr><tr><td><code>splunky_play</code></td><td>playbook to run, title or key</td></tr><tr><td><code>splunky_inline</code></td><td>playbook written in the dashboard</td></tr><tr><td><code>splunky_auto</code></td><td>no or yes: yes starts the question at every new result (default no)</td></tr><tr><td><code>splunky_wake</code></td><td>minutes between two wake ups: 0, 5, 10, 15, 30, 60 (default 0)</td></tr></table>
+        </div>
+      </html>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <input type="dropdown" token="ex_kind" searchWhenChanged="true">
+        <label>What to read</label>
+        <choice value="f">Results (stats on _internal)</choice>
+        <choice value="t">Events (errors on _internal)</choice>
+        <default>f</default>
+        <initialValue>f</initialValue>
+        <change>
+          <condition value="f">
+            <set token="ex_q">index=_internal (log_level=ERROR OR log_level=WARN) earliest=-60m | stats count by component log_level | sort - count</set>
+            <set token="splunky_mode">f</set>
+          </condition>
+          <condition value="t">
+            <set token="ex_q">index=_internal log_level=ERROR earliest=-60m | head 100</set>
+            <set token="splunky_mode">t</set>
+          </condition>
+        </change>
+      </input>
+      <search id="demo_s">
+        <query>$ex_q$ | eval wake="$splunky_wake_t$" | fields - wake</query>
+        <done>
+          <set token="splunky_sid">$job.sid$</set>
+        </done>
+      </search>
+      <table>
+        <search base="demo_s">
+          <query>| head 5</query>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel ref="splunky-ask"/>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <style>
+.spke2 h2 { margin: 18px 0 6px 0; padding-left: 10px; border-left: 4px solid #65A637; font-size: 20px; }
+.spke2 p { margin: 4px 0; font-size: 13px; }
+.spke2 pre { background: #1b1f23; border: 1px solid #2c343a; padding: 8px; color: #e6e6e6; font-size: 12px; margin: 4px 0; white-space: pre-wrap; }
+.spke2 table { border-collapse: collapse; margin: 4px 0; }
+.spke2 td { border-bottom: 1px solid #2c343a; padding: 2px 14px 2px 0; vertical-align: top; font-size: 12px; }
+.spke2 .spke-lb { color: #9aa5ad; font-size: 11px; margin-top: 8px; }
+#spkx_btn { background: #65A637; color: #ffffff; border: 1px solid #65A637; border-radius: 3px; padding: 6px 14px; font-weight: bold; cursor: pointer; margin-top: 4px; }
+        </style>
+        <div class="spke2">
+          <h2>2. Splunky in a search</h2>
+          <p>The splunky command runs a playbook: a .md document tagged search. The header declares the fixed searches and the permissions, the body is the prompt. The searches are the ones written in the document, never written by the model. The step to the model stays the llm command of the Generic LLM Connector.</p>
+          <pre>---
+search: index=_internal log_level=ERROR | stats count by component | where count&gt;20
+search: index=_internal sourcetype=splunkd_access | stats count by status
+earliest: -60m
+rows: 20
+indexes: _internal
+send: no
+when: rows, changed
+key: component
+every: 5m
+---
+Check the health of Splunk. Report only the components with unusual errors and say what to check first. If the data is normal, say so in one line.</pre>
+          <table><tr><td><code>search</code></td><td>fixed search, up to 5</td></tr><tr><td><code>earliest, latest</code></td><td>range, default -60m and now</td></tr><tr><td><code>rows</code></td><td>rows per search, default 50, max 200</td></tr><tr><td><code>indexes</code></td><td>allowed indexes, others are refused</td></tr><tr><td><code>send</code></td><td>yes: the prompt may go to the model, default no</td></tr><tr><td><code>when</code></td><td>at wake ups and with watch=true: rows, changed, always</td></tr><tr><td><code>key</code></td><td>fields that tell whether the results changed</td></tr><tr><td><code>docs</code></td><td>documents attached to the prompt</td></tr><tr><td><code>every</code></td><td>suggested interval, informative only</td></tr></table>
+          <p>In the panel: pick the playbook in the first menu and press the button for a single check, or set Wake up to repeat it every N minutes. At every wake up the model is called only if send and when allow it; the bot turns orange when a check produced a send.</p>
+          <p class="spke-lb">From a saved playbook</p>
+          <pre>| splunky doc=splunk-health-watch
+| where send=1
+```| llm prompt="{full}"```
+| table title send reason rows tok_prompt full</pre>
+          <p class="spke-lb">Playbook written in the search (the button runs it without the model)</p>
+          <pre>| splunky text="search: index=_internal log_level=ERROR | stats count by component | sort - count | head 10 // earliest: -60m // indexes: _internal // send: yes // Act as an SRE. Tell me which components have the most problems, a few lines, quoting the numbers."
+| where send=1
+```| llm prompt="{full}"```
+| table title send reason rows tok_prompt full</pre>
+          <button id="spkx_btn" type="button">Test me</button>
+          <p class="spke-lb">Scheduled search, every 5 minutes: only when it changes, result in a summary index</p>
+          <pre>| splunky doc=splunk-health-watch watch=true
+| where send=1
+```| llm prompt="{full}"```
+| eval playbook=title
+| table _time playbook rows reason llm_response
+| collect index=splunky_summary sourcetype=splunky:watch</pre>
+          <p class="spke-lb">In the searches the llm line is commented out: remove the backticks to enable the model.</p>
+        </div>
+      </html>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <input type="dropdown" token="spkx_llm" searchWhenChanged="true">
+        <label>Call the model (llm)</label>
+        <choice value="no">No</choice>
+        <choice value="yes">Yes</choice>
+        <default>no</default>
+        <initialValue>no</initialValue>
+        <change>
+          <condition value="yes"><set token="spkx_yes">1</set></condition>
+          <condition><unset token="spkx_yes"/></condition>
+        </change>
+      </input>
+      <table depends="$spkx_go$">
+        <search>
+          <query><![CDATA[| splunky text="search: index=_internal log_level=ERROR | stats count by component | sort - count | head 10 // earliest: -60m // indexes: _internal // send: yes // Act as an SRE. Tell me which components have the most problems, a few lines, quoting the numbers."
+| where len("$spkx_go$")>0
+| eval prompt=full
+| table title send reason rows tok_prompt prompt]]></query>
+          <earliest>-60m</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+        <option name="rowNumbers">false</option>
+      </table>
+      <table depends="$spkx_go$,$spkx_yes$">
+        <search>
+          <query><![CDATA[| splunky text="search: index=_internal log_level=ERROR | stats count by component | sort - count | head 10 // earliest: -60m // indexes: _internal // send: yes // Act as an SRE. Tell me which components have the most problems, a few lines, quoting the numbers."
+| where send=1 AND len("$spkx_go$")>0
+| llm prompt="{full}"
+| table llm_response]]></query>
+          <earliest>-60m</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+        <option name="rowNumbers">false</option>
+      </table>
+    </panel>
+  </row>
+</form>

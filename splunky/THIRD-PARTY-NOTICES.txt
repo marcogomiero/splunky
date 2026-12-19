@@ -1,4 +1,4 @@
-Third-party software bundled in appserver/static
+Third-party software bundled in appserver/static and bin/lib
 
 marked 4.3.0, appserver/static/marked.min.js
   Copyright (c) 2011-2023, Christopher Jeffrey. MIT License. https://github.com/markedjs/marked
@@ -6,3 +6,13 @@ marked 4.3.0, appserver/static/marked.min.js
 DOMPurify 3.2.6, appserver/static/purify.min.js
   Copyright 2025 Dr.-Ing. Mario Heiderich, Cure53. Dual licensed under the Apache License 2.0 and the Mozilla Public License 2.0.
   https://github.com/cure53/DOMPurify
+
+Splunk SDK for Python 2.1.1, bin/lib/splunklib
+  Copyright 2011-2024 Splunk, Inc. Apache License 2.0. https://github.com/splunk/splunk-sdk-python
+
+deprecation 2.1.0, bin/lib/deprecation.py
+  Copyright Brian Curtin. Apache License 2.0. https://github.com/briancurtin/deprecation
+
+packaging 24.2, bin/lib/packaging
+  Copyright Donald Stufft and individual contributors. Dual licensed under the Apache License 2.0 and the BSD 2-Clause License,
+  texts in bin/lib/packaging-24.2.dist-info. https://github.com/pypa/packaging

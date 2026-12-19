@@ -176,6 +176,11 @@ require(['jquery', 'splunk.util', '../app/splunky/marked.min', '../app/splunky/p
   }
 
   var EXAMPLES = [
+  {
+    "title": "splunk-health-watch",
+    "tags": "search",
+    "content": "---\nsearch: index=_internal log_level=ERROR | stats count by component | where count>20\nsearch: index=_internal sourcetype=splunkd_access | stats count by status\nearliest: -60m\nrows: 20\nindexes: _internal\nsend: no\nwhen: rows, changed\nkey: component\nevery: 5m\n---\nCheck the health of Splunk. Report only the components with unusual errors and say what to check first. If the data looks normal, say so in one line.\nPlain text, few lines, quote the numbers."
+  },
    {
     "title": "nginx-ingress-5xx-triage",
     "tags": "runbook,ingress,5xx",

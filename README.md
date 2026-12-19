@@ -4,6 +4,8 @@ Splunky adds an "Ask Splunky about this search" entry to the event menu of Splun
 
 ![Splunky page: question, masked data counters, token bar and the answer of the model](docs/images/splunky-page-example.png)
 
+Splunky is growing into an AI agent that lives inside Splunk, and it is looking for collaborators: see [Looking for collaborators](#looking-for-collaborators).
+
 ## Why it exists
 
 Reading a pile of log lines is slow, and an LLM is good at grouping them, counting them and pointing at what repeats. The usual way to get that help is to copy the rows out of Splunk and paste them into a chat window. That has three problems: the copy is manual and breaks the flow of an investigation, nothing removes passwords, tokens or personal data from what you paste, and nobody knows how much text, and so how many tokens, went to the model.
@@ -25,7 +27,7 @@ Splunky keeps Markdown documents in Splunk and can add them to the prompt as ref
 
 ![The Documents page: list on the left, editor and rendered preview on the right](docs/images/splunky-documents-example.png)
 
-- **Load examples** saves four sample documents that ship with the app: a 5xx triage runbook, a slow responses runbook, a pod restarts and OOMKilled runbook and a service ownership template. Titles that already exist are skipped, so the button can be used again without duplicates. The same files are in the `examples` folder of the repository, for import with Import .md.
+- **Load examples** saves five sample documents that ship with the app: a 5xx triage runbook, a slow responses runbook, a pod restarts and OOMKilled runbook, a service ownership template and the playbook splunk-health-watch. Titles that already exist are skipped, so the button can be used again without duplicates. The same files are in the `examples` folder of the repository, for import with Import .md.
 - **New** opens an empty editor. **Import .md** reads one or more local files and saves each as a document, with the file name as title.
 - The preview renders the Markdown next to the editor. **Download .md** gives the document back as a file, **Delete** asks for a second click.
 - Clicking the document that is already open closes the editor and the preview.
@@ -34,25 +36,96 @@ Splunky keeps Markdown documents in Splunk and can add them to the prompt as ref
 
 On the search page the input "Reference documents" lists the saved documents. Select one or more and their text goes into the prompt after the question, under "Reference documents:". The documents go through the same masking as the rows, are cut to 8000 characters in total, and show up as a "Documents" segment in the token bar.
 
+## Embedding in dashboards
+
+The prebuilt panel `splunky-ask` puts Splunky inside any dashboard: the animated bot with its moods, a question box, the answer of the model and the tokens used. It reads the results of a search of the host dashboard and applies the same masking as the analysis page.
+
+Standard code for the host dashboard:
+
+```
+<dashboard version="1.1" theme="dark" script="splunky:splunky-ask.js">
+  <search id="mysearch">
+    <query>index=... | stats count by ...</query>
+    <done><set token="splunky_sid">$job.sid$</set></done>
+  </search>
+  ...
+  <row><panel ref="splunky-ask"/></row>
+</dashboard>
+```
+
+- `script="splunky:splunky-ask.js"` loads the behaviour of the panel, and `splunky_sid` says which job to read.
+- Optional tokens set by the host dashboard: `splunky_mode` (`f` for results, `t` for events, default `f`), `splunky_rows` (default 50), `splunky_docs` (document keys in double quotes separated by commas, default `"none"`) and `splunky_istr` (instructions, lines separated by ` // `).
+- The panel is compact: at most 420 px wide, almost square. At the top there are the small bot and the menus "Default searches", "Automatic send" and "Wake up", then the answer, and at the bottom the menus "Prompt" and "Reference documents" and the text boxes (question and inline playbook). The menus look like the Splunk dropdowns and are filled from the Documents page: "Default searches (playbook)" lists the documents tagged `search` (see Playbooks), "Prompt (instructions)" the documents tagged `prompt` (choosing one replaces the instructions, "Default" restores them), "Reference documents" is a multiple selection like the one in the analysis page, and "Automatic send" is No or Yes.
+- The token `splunky_tags` (comma separated tags, for example `ingress,5xx`) attaches the documents that have one of those tags without the user choosing. The host dashboard sets it.
+- When the model runs: by default only when "Ask Splunky" is pressed, so a refresh of the dashboard spends no tokens. With "Automatic send" set to Yes, or the token `splunky_auto` set to `yes`, the question starts at every new `splunky_sid`, that is at every new result of the search it reads. The search of the panel reads copies of the tokens taken when the question is sent.
+- The dashboard `splunky-examples` explains the use and has a working example, with a choice between results and events of `_internal`, the green banner on top and two sections, "Splunky in a dashboard" (panel, tokens) and "Splunky in a search" (playbook, the `| splunky` command, the forms with `| llm`), with a Test me button that runs the inline form: `/app/splunky/splunky-examples`.
+
+## Playbooks and the `| splunky` command
+
+A playbook is a Markdown document tagged `search` (Documents page, or text written in a search or in a dashboard). The header, between two lines of three hyphens, declares the fixed searches and the permissions; the body is the prompt. The searches are the ones written in the document: the model does not write any.
+
+```
+---
+search: index=_internal log_level=ERROR | stats count by component | where count>20
+search: index=_internal sourcetype=splunkd_access | stats count by status
+earliest: -60m
+rows: 20
+indexes: _internal
+send: no
+when: rows, changed
+key: component
+every: 5m
+---
+Check the health of Splunk. Report only the components with unusual errors and say what to check first.
+```
+
+| Key | Meaning |
+|---|---|
+| `search` | Fixed search, up to 5 times. If it does not start with `|`, `search` is put in front. |
+| `earliest`, `latest` | Time range, default `-60m` and `now`. |
+| `rows` | Rows kept per search, default 50, maximum 200. |
+| `indexes` | List of allowed indexes (wildcards accepted). A search that reads other indexes is refused. |
+| `send` | `yes` if the prompt may go to the model. Default `no`. |
+| `when` | At a wake up of the panel and with `watch=true`: `rows` (at least one row), `changed` (results different from the last send), `always`. Default `changed`. |
+| `key` | Fields used to tell whether the results changed. Default all. |
+| `docs` | Titles or tags of documents attached to the prompt as reference. |
+| `every` | Suggested interval, informational. |
+
+The command runs the searches with the permissions of the user who runs it, refuses the commands that write or leave the search (`delete`, `outputlookup`, `collect`, `sendemail`, `script`, `rest`, `map` and similar), masks the results with the same rules as the panel and returns one row with the fields `doc`, `title`, `send`, `reason`, `rows`, `searches`, `changed`, `hash`, `every`, `tok_prompt`, `full`. The call to the model stays `| llm`.
+
+```
+| splunky doc=splunk-health-watch
+| where send=1
+| llm prompt="{full}"
+```
+
+Options: `doc` (title or key of the document), `text` (playbook written in the search, lines separated by ` // `), `question` (question added to the prompt), `watch=true` (applies the `when` condition). With `watch=true` the state of the last send is kept in the KV store collection `splunky_state`, one record per playbook; writing it needs the roles admin or power.
+
+In the search examples the `| llm` line is commented with backticks: remove the comment to enable the model.
+
+Scheduled search: the same form with `watch=true` and `| collect index=<summary>` writes to the summary index only the checks that produced a send (complete example in the dashboard `splunky-examples`).
+
+In the embeddable panel the playbook is chosen from the first menu (documents tagged `search`), with the token `splunky_play`, or written in the "Playbook inline" box (token `splunky_inline`). The model is off by default: the "Ask Splunky" button runs a single check and Automatic send stays No. The "Wake up" menu (Off, 5, 10, 15, 30, 60 minutes; token `splunky_wake`, default 0) wakes Splunky at intervals: with a playbook it runs it with `watch=true` and calls the model only when `send` and `when` allow it, and the bot turns orange when a check produced a send; without a playbook it changes the token `splunky_wake_t`, which a search of the host dashboard can use to rerun itself (for example `| eval wake="$splunky_wake_t$" | fields - wake`). The search of the example dashboard `splunky-examples` does this.
+
 ## Requirements
 
 - Splunk Enterprise 10.0 or later (the version range of the add-on below).
 - The [Generic LLM Connector](https://splunkbase.splunk.com/app/8596) add-on, installed and with one connection marked as the default. Splunky calls it through the `llm` search command.
-- A user who can run the `llm` command. In the setup Splunky was developed on this was the admin role.
+- A user who can run the `llm` command. In the setup Splunky was developed on this was the admin role. The `| splunky` command needs nothing else: it runs on the Python 3 of Splunk and uses the libraries bundled in the app.
 
 ## Install
 
 Single instance:
 
 ```
-tar -xzf splunky-1.0.0.tar.gz -C $SPLUNK_HOME/etc/apps/
+tar -xzf splunky-1.6.0.tar.gz -C $SPLUNK_HOME/etc/apps/
 $SPLUNK_HOME/bin/splunk restart
 ```
 
 Search head cluster, from the deployer:
 
 ```
-tar -xzf splunky-1.0.0.tar.gz -C $SPLUNK_HOME/etc/shcluster/apps/
+tar -xzf splunky-1.6.0.tar.gz -C $SPLUNK_HOME/etc/shcluster/apps/
 $SPLUNK_HOME/bin/splunk apply shcluster-bundle -target https://<shc-member>:8089
 ```
 
@@ -113,13 +186,29 @@ The default instructions tell the model that these markers stand for removed val
 | `splunky/default/workflow_actions.conf` | The event menu entry |
 | `splunky/default/data/ui/views/splunky-docs.xml`, `splunky/appserver/static/splunky-docs.js` | The Documents page |
 | `examples/` | The sample Markdown documents, also embedded in `splunky-docs.js` |
+| `splunky/default/data/ui/panels/splunky-ask.xml`, `splunky/appserver/static/splunky-ask.js` | The embeddable panel and its script |
+| `splunky/default/data/ui/views/splunky-examples.xml`, `splunky/appserver/static/splunky-examples.js` | A dashboard that explains the panel and shows it in use |
 | `splunky/appserver/static/marked.min.js`, `purify.min.js` | Markdown renderer and sanitizer, licenses in `THIRD-PARTY-NOTICES.txt` |
-| `splunky/default/collections.conf`, `transforms.conf` | KV store collection and lookup `splunky_docs` |
+| `splunky/default/collections.conf`, `transforms.conf` | KV store collections and lookups `splunky_docs` and `splunky_state` |
+| `splunky/bin/splunky-cmd.py`, `splunky/default/commands.conf` | The `| splunky` search command |
+| `splunky/bin/lib/` | Splunk SDK for Python 2.1.1 with its dependencies, licenses in `THIRD-PARTY-NOTICES.txt` |
 | `splunky/appserver/static/splunky-logo.svg`, `appIcon.png`, `appIcon_2x.png` | Logo in the banner and app icons |
 | `splunky/default/data/ui/nav/default.xml` | App menu |
-| `splunky/metadata/default.meta` | Global sharing, so the menu entry shows in every app, and write access to the documents |
+| `splunky/metadata/default.meta` | Global sharing, so the menu entry shows in every app, and write access to the documents and the playbook state, export of the command |
 
 Splunk Web caches static files. After changing the JavaScript, open `http://<host>:8000/en-US/_bump` and click Bump version.
+
+## Looking for collaborators
+
+Splunky is growing into an AI agent that lives inside Splunk. It runs where the data is, with the permissions of the user, and the model sees only what a playbook allows and what the masking lets through. Playbooks, the `| splunky` command, the Wake up menu and the embeddable panel are the first pieces.
+
+I am looking for people to build it with me:
+
+- Splunk administrators and engineers who write playbooks for their own cases and share them.
+- Developers for the command, the panel and the packaging.
+- Anyone who installs it, tries it on real data and tells me what works and what does not.
+
+Open an issue or a pull request on GitHub, or send a playbook you use as a sample document for the `examples` folder.
 
 ## License
 

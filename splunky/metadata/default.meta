@@ -10,3 +10,15 @@ export = system
 [transforms/splunky_docs]
 access = read : [ * ], write : [ admin, sc_admin ]
 export = system
+
+[collections/splunky_state]
+access = read : [ * ], write : [ admin, power, sc_admin ]
+export = system
+
+[transforms/splunky_state]
+access = read : [ * ], write : [ admin, sc_admin ]
+export = system
+
+[commands/splunky]
+access = read : [ * ], write : [ admin, sc_admin ]
+export = system
