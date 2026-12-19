@@ -40,6 +40,10 @@ On the search page the input "Reference documents" lists the saved documents. Se
 
 The prebuilt panel `splunky-ask` puts Splunky inside any dashboard: the animated bot with its moods, a question box, the answer of the model and the tokens used. It reads the results of a search of the host dashboard and applies the same masking as the analysis page.
 
+![The splunky-ask panel: bot, Default searches, Automatic send and Wake up menus, question box](docs/images/splunky-panel-example.png)
+
+Mock-up of the panel, with the menus drawn by hand.
+
 Standard code for the host dashboard:
 
 ```
@@ -61,6 +65,10 @@ Standard code for the host dashboard:
 - The dashboard `splunky-examples` explains the use and has a working example, with a choice between results and events of `_internal`, the green banner on top and two sections, "Splunky in a dashboard" (panel, tokens) and "Splunky in a search" (playbook, the `| splunky` command, the forms with `| llm`), with a Test me button that runs the inline form: `/app/splunky/splunky-examples`.
 
 ## Playbooks and the `| splunky` command
+
+![The splunky-examples dashboard: section Splunky in a dashboard and section Splunky in a search](docs/images/splunky-examples-example.png)
+
+Mock-up of the examples dashboard with invented data. The texts and the code are the real ones.
 
 A playbook is a Markdown document tagged `search` (Documents page, or text written in a search or in a dashboard). The header, between two lines of three hyphens, declares the fixed searches and the permissions; the body is the prompt. The searches are the ones written in the document: the model does not write any.
 
