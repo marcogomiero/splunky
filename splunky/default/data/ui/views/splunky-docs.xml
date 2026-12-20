@@ -14,7 +14,7 @@
     <panel id="spb">
       <html>
         <style>
-          #spb .spk-banner { display: flex; align-items: center; gap: 16px; background: #65A637; border-radius: 4px; padding: 12px 20px; }
+          #spb .spk-banner { display: flex; align-items: center; gap: 16px; background: #4A7F28; border-radius: 4px; padding: 12px 20px; }
           #spb .spk-banner img { width: 40px; height: 40px; }
           #spb .spk-banner span { color: #ffffff; font-size: 26px; font-weight: bold; letter-spacing: 0.5px; font-family: "Splunk Platform Mono", Menlo, Consolas, monospace; }
         </style>
@@ -37,7 +37,8 @@
           #spd label.spd-lb { display: block; margin: 10px 0 4px 0; font-weight: bold; }
           #spd .spd-btns { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
           #spd button.spd-b, #spd label.spd-fl { background: #2c343a; color: #e6e6e6; border: 1px solid #4a535b; border-radius: 3px; padding: 6px 12px; font-size: 13px; cursor: pointer; display: inline-block; }
-          #spd button.spd-b.main { background: #65A637; border-color: #65A637; color: #ffffff; font-weight: bold; }
+          #spd button.spd-b.main { background: #4A7F28; border-color: #4A7F28; color: #ffffff; font-weight: bold; }
+          #spd button:focus-visible, #spd label.spd-fl:focus-within, #spd input:focus-visible, #spd textarea:focus-visible { outline: 2px solid #F8BE34; outline-offset: 2px; }
           #spd button.spd-b.warn { border-color: #d6563c; }
           #spd .spd-list { margin-top: 8px; max-height: 560px; overflow: auto; }
           #spd .spd-item { padding: 8px 10px; border-bottom: 1px solid #2c343a; cursor: pointer; }

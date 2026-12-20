@@ -202,7 +202,7 @@
     <panel id="spb">
       <html>
         <style>
-          #spb .spk-banner { display: flex; align-items: center; gap: 16px; background: #65A637; border-radius: 4px; padding: 12px 20px; }
+          #spb .spk-banner { display: flex; align-items: center; gap: 16px; background: #4A7F28; border-radius: 4px; padding: 12px 20px; }
           #spb .spk-banner img { width: 40px; height: 40px; }
           #spb .spk-banner span { color: #ffffff; font-size: 26px; font-weight: bold; letter-spacing: 0.5px; font-family: "Splunk Platform Mono", Menlo, Consolas, monospace; }
         </style>

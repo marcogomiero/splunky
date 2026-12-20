@@ -1,5 +1,18 @@
 # Changelog
 
+Every released version has an entry here. The file is also included in the package.
+
+## 1.7.0
+
+- New look of the panel splunky-ask: one card with a header (bot, state in words, tokens used), the three main menus in one row, the answer, the question box with the Ask button inside it, and More options for Prompt, Reference documents and the inline playbook.
+- New bot drawn in CSS: a rounded face with a visor and an antenna, green when ready, yellow while working, orange with a badge when a check found something, red with a badge on errors.
+- Accessibility: state written next to the bot, no flashing above two times per second, animations off with reduced motion, answer and status announced by screen readers, errors with role alert, visible keyboard outline, Ctrl+Enter to send, 12 px minimum for small text.
+- White text on green uses #4A7F28 in the panel, the banners and the buttons of all pages, for a contrast of about 4.8:1.
+- The panel shows an error, instead of staying on Working on it, when Splunk refuses to start the search (for example when the llm command is not installed).
+- The answer to a question about a host search appears in the card. Before, the table read a field name that the search did not produce, and the token count read a missing field.
+- build-package.sh adds CHANGELOG.md to the package.
+- README pictures taken from Splunk 10: analysis page, Documents page, panel and examples dashboard.
+
 ## 1.6.0
 
 - Playbooks: Markdown documents tagged search that declare fixed searches, the indexes they may read, the time range and a send permission. The body is the prompt.

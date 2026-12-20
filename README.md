@@ -40,9 +40,9 @@ On the search page the input "Reference documents" lists the saved documents. Se
 
 The prebuilt panel `splunky-ask` puts Splunky inside any dashboard: the animated bot with its moods, a question box, the answer of the model and the tokens used. It reads the results of a search of the host dashboard and applies the same masking as the analysis page.
 
-![The splunky-ask panel: bot, Default searches, Automatic send and Wake up menus, question box](docs/images/splunky-panel-example.png)
+![The splunky-ask panel: the bot with its state, the Default searches, Automatic send and Wake up menus, an answer and the question box](docs/images/splunky-panel-example.png)
 
-Mock-up of the panel, with the menus drawn by hand.
+The panel in Splunk 10, after a question about a search of `_internal`. The answer in the picture is an example text.
 
 Standard code for the host dashboard:
 
@@ -59,16 +59,17 @@ Standard code for the host dashboard:
 
 - `script="splunky:splunky-ask.js"` loads the behaviour of the panel, and `splunky_sid` says which job to read.
 - Optional tokens set by the host dashboard: `splunky_mode` (`f` for results, `t` for events, default `f`), `splunky_rows` (default 50), `splunky_docs` (document keys in double quotes separated by commas, default `"none"`) and `splunky_istr` (instructions, lines separated by ` // `).
-- The panel is compact: at most 420 px wide, almost square. At the top there are the small bot and the menus "Default searches", "Automatic send" and "Wake up", then the answer, and at the bottom the menus "Prompt" and "Reference documents" and the text boxes (question and inline playbook). The menus look like the Splunk dropdowns and are filled from the Documents page: "Default searches (playbook)" lists the documents tagged `search` (see Playbooks), "Prompt (instructions)" the documents tagged `prompt` (choosing one replaces the instructions, "Default" restores them), "Reference documents" is a multiple selection like the one in the analysis page, and "Automatic send" is No or Yes.
+- The panel is one card, at most 440 px wide. The header shows the bot, its state in words (Ready, Working on it, Found something to look at, Something went wrong) and the tokens used. The bot changes color with the state: green, yellow, orange with a badge, red with a badge. Below are the menus "Default searches", "Automatic send" and "Wake up", the answer, and the question box with the Ask button. "More options" opens the menus "Prompt (instructions)" and "Reference documents" and the inline playbook box. The menus are the Splunk dropdowns and are filled from the Documents page: "Default searches" lists the documents tagged `search` (see Playbooks), "Prompt (instructions)" the documents tagged `prompt` (choosing one replaces the instructions, "Default" restores them), "Reference documents" is a multiple selection like the one in the analysis page, and "Automatic send" is No or Yes.
+- Accessibility: the state is written next to the bot and not only shown by color, the animations stop when the system asks for reduced motion and nothing flashes more than twice per second, the answer and the status line are announced by screen readers, errors use `role="alert"`, buttons and fields show a yellow outline when reached with the keyboard, and Ctrl+Enter (Cmd+Enter on macOS) sends the question. White text on green uses `#4A7F28`, contrast about 4.8:1.
 - The token `splunky_tags` (comma separated tags, for example `ingress,5xx`) attaches the documents that have one of those tags without the user choosing. The host dashboard sets it.
-- When the model runs: by default only when "Ask Splunky" is pressed, so a refresh of the dashboard spends no tokens. With "Automatic send" set to Yes, or the token `splunky_auto` set to `yes`, the question starts at every new `splunky_sid`, that is at every new result of the search it reads. The search of the panel reads copies of the tokens taken when the question is sent.
+- When the model runs: by default only when Ask is pressed, so a refresh of the dashboard spends no tokens. With "Automatic send" set to Yes, or the token `splunky_auto` set to `yes`, the question starts at every new `splunky_sid`, that is at every new result of the search it reads. The search of the panel reads copies of the tokens taken when the question is sent.
 - The dashboard `splunky-examples` explains the use and has a working example, with a choice between results and events of `_internal`, the green banner on top and two sections, "Splunky in a dashboard" (panel, tokens) and "Splunky in a search" (playbook, the `| splunky` command, the forms with `| llm`), with a Test me button that runs the inline form: `/app/splunky/splunky-examples`.
 
 ## Playbooks and the `| splunky` command
 
 ![The splunky-examples dashboard: section Splunky in a dashboard and section Splunky in a search](docs/images/splunky-examples-example.png)
 
-Mock-up of the examples dashboard with invented data. The texts and the code are the real ones.
+The examples dashboard in Splunk 10.
 
 A playbook is a Markdown document tagged `search` (Documents page, or text written in a search or in a dashboard). The header, between two lines of three hyphens, declares the fixed searches and the permissions; the body is the prompt. The searches are the ones written in the document: the model does not write any.
 
@@ -113,7 +114,7 @@ In the search examples the `| llm` line is commented with backticks: remove the 
 
 Scheduled search: the same form with `watch=true` and `| collect index=<summary>` writes to the summary index only the checks that produced a send (complete example in the dashboard `splunky-examples`).
 
-In the embeddable panel the playbook is chosen from the first menu (documents tagged `search`), with the token `splunky_play`, or written in the "Playbook inline" box (token `splunky_inline`). The model is off by default: the "Ask Splunky" button runs a single check and Automatic send stays No. The "Wake up" menu (Off, 5, 10, 15, 30, 60 minutes; token `splunky_wake`, default 0) wakes Splunky at intervals: with a playbook it runs it with `watch=true` and calls the model only when `send` and `when` allow it, and the bot turns orange when a check produced a send; without a playbook it changes the token `splunky_wake_t`, which a search of the host dashboard can use to rerun itself (for example `| eval wake="$splunky_wake_t$" | fields - wake`). The search of the example dashboard `splunky-examples` does this.
+In the embeddable panel the playbook is chosen from the first menu (documents tagged `search`), with the token `splunky_play`, or written in the inline playbook box under "More options" (token `splunky_inline`). The model is off by default: the Ask button runs a single check and Automatic send stays No. The "Wake up" menu (Off, 5, 10, 15, 30, 60 minutes; token `splunky_wake`, default 0) wakes Splunky at intervals: with a playbook it runs it with `watch=true` and calls the model only when `send` and `when` allow it, and the bot turns orange when a check produced a send; without a playbook it changes the token `splunky_wake_t`, which a search of the host dashboard can use to rerun itself (for example `| eval wake="$splunky_wake_t$" | fields - wake`). The search of the example dashboard `splunky-examples` does this.
 
 ## Requirements
 
@@ -126,18 +127,18 @@ In the embeddable panel the playbook is chosen from the first menu (documents ta
 Single instance:
 
 ```
-tar -xzf splunky-1.6.0.tar.gz -C $SPLUNK_HOME/etc/apps/
+tar -xzf splunky-1.7.0.tar.gz -C $SPLUNK_HOME/etc/apps/
 $SPLUNK_HOME/bin/splunk restart
 ```
 
 Search head cluster, from the deployer:
 
 ```
-tar -xzf splunky-1.6.0.tar.gz -C $SPLUNK_HOME/etc/shcluster/apps/
+tar -xzf splunky-1.7.0.tar.gz -C $SPLUNK_HOME/etc/shcluster/apps/
 $SPLUNK_HOME/bin/splunk apply shcluster-bundle -target https://<shc-member>:8089
 ```
 
-To build the package from this repository run `./build-package.sh`; the archive lands in `dist/`.
+To build the package from this repository run `./build-package.sh`; the archive lands in `dist/` and includes `CHANGELOG.md`.
 
 ## Use
 

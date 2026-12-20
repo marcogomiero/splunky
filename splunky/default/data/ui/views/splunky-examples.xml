@@ -16,7 +16,7 @@
     <panel>
       <html>
         <style>
-.spkx-banner { display: flex; align-items: center; gap: 16px; background: #65A637; border-radius: 4px; padding: 12px 20px; }
+.spkx-banner { display: flex; align-items: center; gap: 16px; background: #4A7F28; border-radius: 4px; padding: 12px 20px; }
 .spkx-banner img { width: 40px; height: 40px; }
 .spkx-banner span { color: #ffffff; font-size: 26px; font-weight: bold; letter-spacing: 0.5px; font-family: "Splunk Platform Mono", Menlo, Consolas, monospace; }
         </style>
@@ -36,7 +36,7 @@
 .spke pre { background: #1b1f23; border: 1px solid #2c343a; padding: 8px; color: #e6e6e6; font-size: 12px; margin: 4px 0; white-space: pre-wrap; }
 .spke table { border-collapse: collapse; margin: 4px 0; }
 .spke td { border-bottom: 1px solid #2c343a; padding: 2px 14px 2px 0; vertical-align: top; font-size: 12px; }
-.spke .spke-lb { color: #9aa5ad; font-size: 11px; margin-top: 8px; }
+.spke .spke-lb { color: #9aa5ad; font-size: 12px; margin-top: 8px; }
         </style>
         <div class="spke">
           <h2>1. Splunky in a dashboard</h2>
@@ -99,8 +99,9 @@
 .spke2 pre { background: #1b1f23; border: 1px solid #2c343a; padding: 8px; color: #e6e6e6; font-size: 12px; margin: 4px 0; white-space: pre-wrap; }
 .spke2 table { border-collapse: collapse; margin: 4px 0; }
 .spke2 td { border-bottom: 1px solid #2c343a; padding: 2px 14px 2px 0; vertical-align: top; font-size: 12px; }
-.spke2 .spke-lb { color: #9aa5ad; font-size: 11px; margin-top: 8px; }
-#spkx_btn { background: #65A637; color: #ffffff; border: 1px solid #65A637; border-radius: 3px; padding: 6px 14px; font-weight: bold; cursor: pointer; margin-top: 4px; }
+.spke2 .spke-lb { color: #9aa5ad; font-size: 12px; margin-top: 8px; }
+#spkx_btn { background: #4A7F28; color: #ffffff; border: 1px solid #4A7F28; border-radius: 3px; padding: 6px 14px; font-weight: bold; cursor: pointer; margin-top: 4px; }
+#spkx_btn:focus-visible { outline: 2px solid #F8BE34; outline-offset: 2px; }
         </style>
         <div class="spke2">
           <h2>2. Splunky in a search</h2>
