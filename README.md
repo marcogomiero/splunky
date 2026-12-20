@@ -60,6 +60,7 @@ Standard code for the host dashboard:
 - `script="splunky:splunky-ask.js"` loads the behaviour of the panel, and `splunky_sid` says which job to read.
 - Optional tokens set by the host dashboard: `splunky_mode` (`f` for results, `t` for events, default `f`), `splunky_rows` (default 50), `splunky_docs` (document keys in double quotes separated by commas, default `"none"`) and `splunky_istr` (instructions, lines separated by ` // `).
 - The panel is one card, at most 440 px wide. The header shows the bot, its state in words (Ready, Working on it, Found something to look at, Something went wrong) and the tokens used. The bot changes color with the state: green, yellow, orange with a badge, red with a badge. Below are the menus "Default searches", "Automatic send" and "Wake up", the answer, and the question box with the Ask button. "More options" opens the menus "Prompt (instructions)" and "Reference documents" and the inline playbook box. The menus are the Splunk dropdowns and are filled from the Documents page: "Default searches" lists the documents tagged `search` (see Playbooks), "Prompt (instructions)" the documents tagged `prompt` (choosing one replaces the instructions, "Default" restores them), "Reference documents" is a multiple selection like the one in the analysis page, and "Automatic send" is No or Yes.
+- The answer is Markdown, rendered with marked and cleaned with DOMPurify. The default instructions ask the model to start with one line "Severity: OK, LOW, HIGH or CRITICAL" followed by short Markdown with bullet points and `code` for names; when the first line has that form it is shown as a colored chip above the answer (OK green, LOW grey, HIGH orange, CRITICAL red), and instructions chosen from the Prompt menu are used as they are, so without the Severity line there is no chip. Under the three menus the row "Last checks" shows the last 12 checks of the page as dots: filled green when something was sent to the model, empty when nothing was sent, red on error, each with the time in a tooltip. The history lives in the page and starts empty at every load. Next to the total tokens in the header a small bar splits prompt tokens (blue) and answer tokens (yellow), with the numbers in a tooltip. The analysis page asks for the same format and shows the answer in the same kind of card.
 - Accessibility: the state is written next to the bot and not only shown by color, the animations stop when the system asks for reduced motion and nothing flashes more than twice per second, the answer and the status line are announced by screen readers, errors use `role="alert"`, buttons and fields show a yellow outline when reached with the keyboard, and Ctrl+Enter (Cmd+Enter on macOS) sends the question. White text on green uses `#4A7F28`, contrast about 4.8:1.
 - The token `splunky_tags` (comma separated tags, for example `ingress,5xx`) attaches the documents that have one of those tags without the user choosing. The host dashboard sets it.
 - When the model runs: by default only when Ask is pressed, so a refresh of the dashboard spends no tokens. With "Automatic send" set to Yes, or the token `splunky_auto` set to `yes`, the question starts at every new `splunky_sid`, that is at every new result of the search it reads. The search of the panel reads copies of the tokens taken when the question is sent.
@@ -95,7 +96,7 @@ Check the health of Splunk. Report only the components with unusual errors and s
 | `rows` | Rows kept per search, default 50, maximum 200. |
 | `indexes` | List of allowed indexes (wildcards accepted). A search that reads other indexes is refused. |
 | `send` | `yes` if the prompt may go to the model. Default `no`. |
-| `when` | At a wake up of the panel and with `watch=true`: `rows` (at least one row), `changed` (results different from the last send), `always`. Default `changed`. |
+| `when` | At a wake up of the panel and with `watch=true`: `rows` (at least one row), `changed` (results different from the last send), `always`. Default `changed`. A run whose searches return no rows never sends, whatever `when` says and also without `watch=true`: `send` is 0 and `reason` is "no rows in the searches". |
 | `key` | Fields used to tell whether the results changed. Default all. |
 | `docs` | Titles or tags of documents attached to the prompt as reference. |
 | `every` | Suggested interval, informational. |
@@ -127,14 +128,14 @@ In the embeddable panel the playbook is chosen from the first menu (documents ta
 Single instance:
 
 ```
-tar -xzf splunky-1.7.0-build11.tar.gz -C $SPLUNK_HOME/etc/apps/
+tar -xzf splunky-1.8.1-build13.tar.gz -C $SPLUNK_HOME/etc/apps/
 $SPLUNK_HOME/bin/splunk restart
 ```
 
 Search head cluster, from the deployer:
 
 ```
-tar -xzf splunky-1.7.0-build11.tar.gz -C $SPLUNK_HOME/etc/shcluster/apps/
+tar -xzf splunky-1.8.1-build13.tar.gz -C $SPLUNK_HOME/etc/shcluster/apps/
 $SPLUNK_HOME/bin/splunk apply shcluster-bundle -target https://<shc-member>:8089
 ```
 
@@ -151,7 +152,7 @@ Versions: `version` in `app.conf` is Major.Minor.Revision and `build` counts eve
 
 3. Edit the question and, if you want, the instructions for the model. The default question asks what is happening in the results.
 4. Read the status line: rows in the sample, masked values and the prompt size in tokens.
-5. Set "Send to model" to "Yes, use tokens". The answer appears below, with the token count.
+5. Set "Send to model" to "Yes, use tokens". The answer appears below, with the token count, in a card like the one of the panel: Markdown rendered, a colored chip when the first line is "Severity: OK, LOW, HIGH or CRITICAL", and a readable error message if the search fails or Splunk reports an error.
 
 For a search that ends with `stats` or `table`, the result tables have no event menu. Open Inspect Job, copy the search id, open the Splunky page from the app menu, paste the id in "Search ID (sid)" and choose "Results (stats, table)".
 

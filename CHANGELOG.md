@@ -3,6 +3,21 @@
 Every released version has an entry here. The file is also included in the package.
 Entries are named version+build, the same as the Git tag without the leading v.
 
+## 1.8.1+13
+
+- The command | splunky never sends the prompt to the model when the searches return no rows, whatever the key `when` says and also without `watch=true`. The output has `send=0` and the reason "no rows in the searches". Before, with `when: changed` the first run sent even without rows. When nothing is sent the state in `splunky_state` is not written.
+- The default question used by the panel script is now the same text as the question box ("What is happening in these results? Are there errors or anomalies that repeat?"). Before the two texts differed, so a playbook run without a typed question added the default question to the prompt as an extra question.
+- The answer of the analysis page splunky-search is shown in a card like the panel splunky-ask: Markdown rendered with marked and DOMPurify, a colored chip from a first line "Severity: OK, LOW, HIGH or CRITICAL" and a "working" message while the model runs. When the search fails or Splunk reports an error the page shows a readable message with role alert; before there was no handler and the page said nothing.
+- The default instructions of the analysis page ask for the same format as the panel (they asked for plain text without Markdown). The two text boxes show the yellow focus outline. The single value that shows only the tokens of the answer is titled "Answer tokens" instead of "Answer".
+
+## 1.8.0+12
+
+- The answer of the panel splunky-ask is Markdown, rendered with marked and cleaned with DOMPurify. The default panel instructions and the default prompt body of the | splunky command ask for a first line "Severity: OK, LOW, HIGH or CRITICAL" and then short Markdown with bullet points and `code` for names, no headings.
+- The Severity line is shown as a colored chip above the answer: OK green, LOW grey, HIGH orange, CRITICAL red. Instructions chosen from the Prompt menu are used as they are, and without the Severity line there is no chip.
+- New row "Last checks" under the three menus: the last 12 checks of the page as dots, filled green when something was sent to the model, empty when nothing was sent, red on error. Each dot has the time in a tooltip and screen readers get a summary. The history starts empty at every page load.
+- A small bar next to the total tokens in the header splits prompt tokens (blue) and answer tokens (yellow), with the numbers in a tooltip and an aria-label. The analysis page splunky-search keeps its plain text instructions.
+- Fix: the panel no longer turns red and shows an error when it cancels its own previous search at the start of a new question or check. The error event of a search becomes an error only while that search is running.
+
 ## 1.7.0+11
 
 - New look of the panel splunky-ask: one card with a header (bot, state in words, tokens used), the three main menus in one row, the answer, the question box with the Ask button inside it, and More options for Prompt, Reference documents and the inline playbook.
