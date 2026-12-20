@@ -1,8 +1,9 @@
 # Changelog
 
 Every released version has an entry here. The file is also included in the package.
+Entries are named version+build, the same as the Git tag without the leading v.
 
-## 1.7.0
+## 1.7.0+11
 
 - New look of the panel splunky-ask: one card with a header (bot, state in words, tokens used), the three main menus in one row, the answer, the question box with the Ask button inside it, and More options for Prompt, Reference documents and the inline playbook.
 - New bot drawn in CSS: a rounded face with a visor and an antenna, green when ready, yellow while working, orange with a badge when a check found something, red with a badge on errors.

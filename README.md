@@ -127,18 +127,20 @@ In the embeddable panel the playbook is chosen from the first menu (documents ta
 Single instance:
 
 ```
-tar -xzf splunky-1.7.0.tar.gz -C $SPLUNK_HOME/etc/apps/
+tar -xzf splunky-1.7.0-build11.tar.gz -C $SPLUNK_HOME/etc/apps/
 $SPLUNK_HOME/bin/splunk restart
 ```
 
 Search head cluster, from the deployer:
 
 ```
-tar -xzf splunky-1.7.0.tar.gz -C $SPLUNK_HOME/etc/shcluster/apps/
+tar -xzf splunky-1.7.0-build11.tar.gz -C $SPLUNK_HOME/etc/shcluster/apps/
 $SPLUNK_HOME/bin/splunk apply shcluster-bundle -target https://<shc-member>:8089
 ```
 
 To build the package from this repository run `./build-package.sh`; the archive lands in `dist/` and includes `CHANGELOG.md`.
+
+Versions: `version` in `app.conf` is Major.Minor.Revision and `build` counts every package. Releases are tagged `v<version>+<build>` (for example `v1.7.0+11`) and the package is named `splunky-<version>-build<build>.tar.gz`. `CHANGELOG.md` lists every release.
 
 ## Use
 
