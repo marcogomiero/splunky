@@ -27,9 +27,10 @@ Splunky keeps Markdown documents in Splunk and can add them to the prompt as ref
 
 ![The Documents page: list on the left, editor and rendered preview on the right](docs/images/splunky-documents-example.png)
 
-- **Load examples** saves five sample documents that ship with the app: a 5xx triage runbook, a slow responses runbook, a pod restarts and OOMKilled runbook, a service ownership template and the playbook splunk-health-watch. Titles that already exist are skipped, so the button can be used again without duplicates. The same files are in the `examples` folder of the repository, for import with Import .md.
-- **New** opens an empty editor. **Import .md** reads one or more local files and saves each as a document, with the file name as title.
+- **Load examples** saves five sample documents that ship with the app: a 5xx triage runbook, a slow responses runbook, a pod restarts and OOMKilled runbook, a service ownership template and the playbook splunk-health-watch. Titles that already exist are skipped, so the button can be used again without duplicates. The same files are in the `examples` folder of the repository, for import with Import .md / .zip.
+- **New** opens an empty editor. **Import .md / .zip** reads one or more local `.md` files, or the `.md` files inside a `.zip`, and saves each as a document with the file name as title. A document with the same title is updated and keeps its tags, the others are added. **Download all (.zip)** saves every document as `<title>.md` in `splunky-docs-<date>.zip`, with `splunky-index.json` holding the exact titles and the tags, so the same zip can be imported back with titles and tags as they were.
 - The preview renders the Markdown next to the editor. **Download .md** gives the document back as a file, **Delete** asks for a second click.
+- The top of the page shows four counters: documents, KB of text, distinct tags and the date of the last change. The left column lists the five most recently updated documents under "Recently updated", then all documents with the search box, each with its tags and last change date. **Export database** downloads the whole collection `splunky_docs` as `splunky-docs-<date>.json`, `_key` included. **Import database** reads such a file, shows how many documents it holds and imports them after a second click: a document with the same `_key` is replaced, the others are added and the documents not in the file are kept.
 - Clicking the document that is already open closes the editor and the preview.
 - Documents are stored in the KV store collection `splunky_docs`, so a search head cluster replicates them by itself. Everybody can read them, and the roles `admin` and `power` can write.
 - Tags are free text separated by commas and can be used in your own searches: `| inputlookup splunky_docs | where like(tags,"%runbook%") | table title content`.
@@ -43,6 +44,10 @@ The prebuilt panel `splunky-ask` puts Splunky inside any dashboard: the animated
 ![The splunky-ask panel: the bot with its state, the Default searches, Automatic send and Wake up menus, an answer and the question box](docs/images/splunky-panel-example.png)
 
 The panel in Splunk 10, after a question about a search of `_internal`. The answer in the picture is an example text.
+
+![Splunky at rest: the face floats, the eyes look around and the antenna sends out a wave](docs/images/splunky-alive.gif)
+
+Splunky at rest. It keeps moving so it is clear that it is running.
 
 Standard code for the host dashboard:
 
@@ -61,14 +66,14 @@ Standard code for the host dashboard:
 - Optional tokens set by the host dashboard: `splunky_mode` (`f` for results, `t` for events, default `f`), `splunky_rows` (default 50), `splunky_docs` (document keys in double quotes separated by commas, default `"none"`) and `splunky_istr` (instructions, lines separated by ` // `).
 - The panel is one card, at most 440 px wide. The header shows the bot, its state in words (Ready, Working on it, Found something to look at, Something went wrong) and the tokens used. The bot changes color with the state: green, yellow, orange with a badge, red with a badge. Below are the menus "Default searches", "Automatic send" and "Wake up", the answer, and the question box with the Ask button. "More options" opens the menus "Prompt (instructions)" and "Reference documents" and the inline playbook box. The menus are the Splunk dropdowns and are filled from the Documents page: "Default searches" lists the documents tagged `search` (see Playbooks), "Prompt (instructions)" the documents tagged `prompt` (choosing one replaces the instructions, "Default" restores them), "Reference documents" is a multiple selection like the one in the analysis page, and "Automatic send" is No or Yes.
 - The answer is Markdown, rendered with marked and cleaned with DOMPurify. The default instructions ask the model to start with one line "Severity: OK, LOW, HIGH or CRITICAL" followed by short Markdown with bullet points and `code` for names; when the first line has that form it is shown as a colored chip above the answer (OK green, LOW grey, HIGH orange, CRITICAL red), and instructions chosen from the Prompt menu are used as they are, so without the Severity line there is no chip. Under the three menus the row "Last checks" shows the last 12 checks of the page as dots: filled green when something was sent to the model, empty when nothing was sent, red on error, each with the time in a tooltip. The history lives in the page and starts empty at every load. Next to the total tokens in the header a small bar splits prompt tokens (blue) and answer tokens (yellow), with the numbers in a tooltip. The analysis page asks for the same format and shows the answer in the same kind of card.
-- Accessibility: the state is written next to the bot and not only shown by color, the animations stop when the system asks for reduced motion and nothing flashes more than twice per second, the answer and the status line are announced by screen readers, errors use `role="alert"`, buttons and fields show a yellow outline when reached with the keyboard, and Ctrl+Enter (Cmd+Enter on macOS) sends the question. White text on green uses `#4A7F28`, contrast about 4.8:1.
+- Accessibility: the state is written next to the bot and not only shown by color, the bot keeps moving at rest so it is clear that Splunky is running (with reduced motion the eyes stop and only the slow float and the antenna wave go on) and nothing flashes more than twice per second, the answer and the status line are announced by screen readers, errors use `role="alert"`, buttons and fields show a yellow outline when reached with the keyboard, and Ctrl+Enter (Cmd+Enter on macOS) sends the question. White text on green uses `#4A7F28`, contrast about 4.8:1.
 - The token `splunky_tags` (comma separated tags, for example `ingress,5xx`) attaches the documents that have one of those tags without the user choosing. The host dashboard sets it.
 - When the model runs: by default only when Ask is pressed, so a refresh of the dashboard spends no tokens. With "Automatic send" set to Yes, or the token `splunky_auto` set to `yes`, the question starts at every new `splunky_sid`, that is at every new result of the search it reads. The search of the panel reads copies of the tokens taken when the question is sent.
-- The dashboard `splunky-examples` explains the use and has a working example, with a choice between results and events of `_internal`, the green banner on top and two sections, "Splunky in a dashboard" (panel, tokens) and "Splunky in a search" (playbook, the `| splunky` command, the forms with `| llm`), with a Test me button that runs the inline form: `/app/splunky/splunky-examples`.
+- The dashboard `splunky-examples` (`/app/splunky/splunky-examples`) has two cards side by side, "In a dashboard" and "In a search", each with one sentence and one snippet. The panel tokens, the playbook header and the scheduled search are in sections that open on click. Below the cards there are two working examples: the panel reading a search of `_internal` (results or events), and an inline playbook run by the Test me button.
 
 ## Playbooks and the `| splunky` command
 
-![The splunky-examples dashboard: section Splunky in a dashboard and section Splunky in a search](docs/images/splunky-examples-example.png)
+![The splunky-examples dashboard: the cards In a dashboard and In a search, then the two working examples](docs/images/splunky-examples-example.png)
 
 The examples dashboard in Splunk 10.
 
@@ -128,14 +133,14 @@ In the embeddable panel the playbook is chosen from the first menu (documents ta
 Single instance:
 
 ```
-tar -xzf splunky-1.8.1-build13.tar.gz -C $SPLUNK_HOME/etc/apps/
+tar -xzf splunky-1.8.4-build16.tar.gz -C $SPLUNK_HOME/etc/apps/
 $SPLUNK_HOME/bin/splunk restart
 ```
 
 Search head cluster, from the deployer:
 
 ```
-tar -xzf splunky-1.8.1-build13.tar.gz -C $SPLUNK_HOME/etc/shcluster/apps/
+tar -xzf splunky-1.8.4-build16.tar.gz -C $SPLUNK_HOME/etc/shcluster/apps/
 $SPLUNK_HOME/bin/splunk apply shcluster-bundle -target https://<shc-member>:8089
 ```
 
@@ -196,7 +201,7 @@ The default instructions tell the model that these markers stand for removed val
 | `splunky/default/data/ui/views/splunky-search.xml` | The dashboard: searches `ctx` and `ai_llm`, inputs, token panels, prompt viewer, answer |
 | `splunky/appserver/static/splunky-search.js` | Two multi-line boxes bound to the tokens `question` and `instr`, and the banner moved to the top |
 | `splunky/default/workflow_actions.conf` | The event menu entry |
-| `splunky/default/data/ui/views/splunky-docs.xml`, `splunky/appserver/static/splunky-docs.js` | The Documents page |
+| `splunky/default/data/ui/views/splunky-docs.xml`, `splunky/appserver/static/splunky-docs.js` | The Documents page: counters, recently updated documents, list, editor, import of `.md` and `.zip` files, download of all documents as `.zip`, export and import of the whole database |
 | `examples/` | The sample Markdown documents, also embedded in `splunky-docs.js` |
 | `splunky/default/data/ui/panels/splunky-ask.xml`, `splunky/appserver/static/splunky-ask.js` | The embeddable panel and its script |
 | `splunky/default/data/ui/views/splunky-examples.xml`, `splunky/appserver/static/splunky-examples.js` | A dashboard that explains the panel and shows it in use |

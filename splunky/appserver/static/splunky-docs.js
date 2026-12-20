@@ -11,12 +11,23 @@
  *   - The preview renders the Markdown with marked and passes the result through DOMPurify before it is put in the page.
  *   - Clicking the document that is already open closes the editor and the preview.
  *   - Load examples saves the sample documents embedded in this file (EXAMPLES) that are not stored yet.
- *   - Import .md reads each selected file in the browser and saves it as a document, with the file name (no extension) as title.
+ *   - Import .md / .zip reads the selected .md files, or the .md files inside a .zip, in the browser. The title is the file name
+ *     without extension, or the title written in splunky-index.json when the zip has one. A document with the same title is
+ *     updated (its tags are kept unless the zip index gives them), the others are added.
+ *   - Download all (.zip) saves every document as <title>.md in splunky-docs-<date>.zip, plus splunky-index.json with the exact
+ *     title and the tags of each file, so the zip can be imported back as it is. The zip is written without compression; zips
+ *     made by other tools are read too (deflate through the browser DecompressionStream).
+ *   - Counters (documents, KB of text, distinct tags, last change), the five most recently updated documents and tag chips are drawn from
+ *     the same list of documents.
+ *   - Export database downloads every document with all its fields (_key included) as splunky-docs-<date>.json, the same format as
+ *     a curl export of the collection. Import database reads such a file, shows how many documents it holds and, after a second
+ *     click, saves them with storage/collections/data/splunky_docs/batch_save in groups of 100: a document with the same _key is
+ *     replaced, the others are added. Documents in the collection that are not in the file are kept.
  */
 require(['jquery', 'splunk.util', '../app/splunky/marked.min', '../app/splunky/purify.min', 'splunkjs/mvc/simplexml/ready!'],
   function ($, su, markedMod, purifyMod) {
-  var L = { none: 'No documents yet. Use New or Import .md.', needtitle: 'The title is required.', toobig: 'File too large: ', err: 'Error: ', saved: 'Saved.',
-            examples: 'Examples added: ', deleted: 'Deleted.', imported: 'Imported: ', updated: 'Updated', delconf: 'Click again to delete', del: 'Delete' };
+  var L = { none: 'No documents yet. Use New or Import .md / .zip.', needtitle: 'The title is required.', toobig: 'File too large: ', err: 'Error: ', saved: 'Saved.',
+            examples: 'Examples added: ', deleted: 'Deleted.', imported: 'Imported: ', updated: 'Updated', delconf: 'Click again to delete', del: 'Delete', ndocs: 'documents', exported: 'Exported: ', badfile: 'The file is not a Splunky export (a JSON list of documents with title and content).', willimport: 'Documents in the file: ', confirm: 'Import ', confirm2: ' documents', importing: 'Importing...', dbimported: 'Imported: ', dbnote: 'Documents with the same key are replaced, the others are added.', added: 'new: ', repl: 'updated: ', zipped: 'Downloaded: ', badzip: 'Cannot read the zip file: ', norecent: 'No documents yet.' };
   var MAXCHARS = 500000;
   var base = su.make_url('/splunkd/__raw/servicesNS/nobody/splunky/storage/collections/data/splunky_docs');
   var docs = [];
@@ -66,12 +77,98 @@ require(['jquery', 'splunk.util', '../app/splunky/marked.min', '../app/splunky/p
       var hay = ((d.title || '') + ' ' + (d.tags || '')).toLowerCase();
       if (f && hay.indexOf(f) < 0) { return; }
       shown += 1;
-      var item = $('<div class="spd-item"></div>').attr('data-key', d._key).toggleClass('on', d._key === current);
-      item.append($('<div class="t"></div>').text(d.title || ''));
-      item.append($('<div class="m"></div>').text([d.tags || '', fmtDate(d.updated)].filter(Boolean).join('  |  ')));
-      box.append(item);
+      box.append(itemFor(d));
     });
     if (!shown) { box.append($('<div class="spd-empty"></div>').text(L.none)); }
+    $('#spd-count').text('(' + docs.length + ')');
+    renderRecent();
+    renderStats();
+  }
+  function tagList(d) {
+    return $.grep(String(d.tags || '').split(','), function (s) { return $.trim(s) !== ''; }).map(function (s) { return $.trim(s); });
+  }
+  function itemFor(d) {
+    var item = $('<div class="spd-item"></div>').attr('data-key', d._key).toggleClass('on', d._key === current);
+    item.append($('<div class="t"></div>').text(d.title || ''));
+    var meta = $('<div class="m"></div>');
+    $.each(tagList(d), function (i, t) { meta.append($('<span class="spd-chip"></span>').text(t)); });
+    meta.append($('<span class="d"></span>').text(fmtDate(d.updated)));
+    item.append(meta);
+    return item;
+  }
+  function renderRecent() {
+    var box = $('#spd-recent').empty();
+    var list = docs.slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); }).slice(0, 5);
+    if (!list.length) { box.append($('<div class="spd-empty"></div>').text(L.norecent)); return; }
+    $.each(list, function (i, d) { box.append(itemFor(d)); });
+  }
+  function renderStats() {
+    var kb = 0, tags = {}, last = 0;
+    $.each(docs, function (i, d) {
+      kb += Number(d.size) || 0;
+      $.each(tagList(d), function (k, t) { tags[t.toLowerCase()] = true; });
+      last = Math.max(last, Number(d.updated) || 0);
+    });
+    $('#spd-n').text(docs.length);
+    $('#spd-kb').text((Math.round(kb / 1024 * 10) / 10).toLocaleString());
+    $('#spd-tg').text(Object.keys(tags).length);
+    $('#spd-last').text(last ? new Date(last * 1000).toLocaleDateString() : '-');
+  }
+
+  function stamp() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
+  function exportDb() {
+    api('GET', '', null, '?limit=10000').done(function (txt) {
+      var list = [];
+      try { list = JSON.parse(txt); } catch (e) { list = []; }
+      var blob = new Blob([JSON.stringify(list, null, 1)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'splunky-docs-' + stamp() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      status(L.exported + list.length);
+    }).fail(fail);
+  }
+  var pending = null;
+  function readDbFile(file) {
+    pending = null;
+    $('#spd-dbok').hide();
+    var r = new FileReader();
+    r.onload = function () {
+      var list = null;
+      try { list = JSON.parse(String(r.result || '')); } catch (e) { list = null; }
+      var ok = $.isArray(list) && list.length > 0 && $.grep(list, function (d) { return !d || typeof d.title !== 'string' || typeof d.content !== 'string'; }).length === 0;
+      if (!ok) { status(L.badfile); return; }
+      pending = $.map(list, function (d) {
+        var doc = { title: d.title, tags: d.tags || '', content: d.content, size: d.content.length, updated: Number(d.updated) || Math.floor(Date.now() / 1000) };
+        if (d._key) { doc._key = d._key; }
+        return doc;
+      });
+      status(L.willimport + pending.length + '. ' + L.dbnote);
+      $('#spd-dbok').text(L.confirm + pending.length + L.confirm2).show().focus();
+    };
+    r.readAsText(file);
+  }
+  function importDb() {
+    if (!pending) { return; }
+    var list = pending.slice(), done = 0;
+    pending = null;
+    $('#spd-dbok').hide();
+    status(L.importing);
+    function next() {
+      if (!list.length) { loadList(function () { status(L.dbimported + done); }); return; }
+      var chunk = list.splice(0, 100);
+      $.ajax({
+        url: base + '/batch_save', type: 'POST', contentType: 'application/json', dataType: 'text', data: JSON.stringify(chunk),
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-Splunk-Form-Key': csrf() }
+      }).done(function () { done += chunk.length; next(); }).fail(fail);
+    }
+    next();
   }
 
   function loadList(then) {
@@ -155,24 +252,139 @@ require(['jquery', 'splunk.util', '../app/splunky/marked.min', '../app/splunky/p
     document.body.removeChild(a);
   }
 
-  function importFiles(files) {
-    var list = Array.prototype.slice.call(files), done = 0, msgs = [];
-    function next() {
-      if (!list.length) {
-        loadList(function () { status(L.imported + done + (msgs.length ? '. ' + msgs.join(' ') : '')); });
-        return;
-      }
-      var f = list.shift();
-      var r = new FileReader();
-      r.onload = function () {
-        var text = String(r.result || '');
-        if (text.length > MAXCHARS) { msgs.push(L.toobig + f.name); next(); return; }
-        var doc = { title: f.name.replace(/\.(md|markdown|txt)$/i, ''), tags: '', content: text, size: text.length, updated: Math.floor(Date.now() / 1000) };
-        api('POST', '', doc).done(function () { done += 1; next(); }).fail(function (xhr) { fail(xhr); next(); });
-      };
-      r.readAsText(f);
+  // Zip helpers. Writing: stored entries (method 0). Reading: methods 0 and 8, via the central directory.
+  var CRCT = (function () {
+    var t = [], c, n, k;
+    for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) { c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); } t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(b) {
+    var c = 0xFFFFFFFF, i;
+    for (i = 0; i < b.length; i++) { c = CRCT[(c ^ b[i]) & 0xFF] ^ (c >>> 8); }
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function makeZip(files) {
+    var enc = new TextEncoder(), parts = [], central = [], off = 0, size = 0, now = new Date();
+    var dtime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    var ddate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    $.each(files, function (i, f) {
+      var name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+      var h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+      h.setUint16(10, dtime, true); h.setUint16(12, ddate, true); h.setUint32(14, crc, true);
+      h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint16(12, dtime, true); c.setUint16(14, ddate, true); c.setUint32(16, crc, true);
+      c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true);
+      c.setUint32(42, off, true);
+      parts.push(h.buffer, name, data);
+      central.push(c.buffer, name);
+      off += 30 + name.length + data.length;
+      size += 46 + name.length;
+    });
+    var e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, size, true); e.setUint32(16, off, true);
+    return new Blob(parts.concat(central, [e.buffer]), { type: 'application/zip' });
+  }
+  function readZip(buf) {
+    var v = new DataView(buf), dec = new TextDecoder(), i, k, p, jobs = [];
+    for (i = buf.byteLength - 22; i >= 0 && v.getUint32(i, true) !== 0x06054b50; i--) { }
+    if (i < 0) { return Promise.reject(new Error('no zip directory')); }
+    p = v.getUint32(i + 16, true);
+    function entry(method, name, raw) {
+      var got;
+      if (method === 0) { got = Promise.resolve(raw); }
+      else if (method === 8 && window.DecompressionStream) {
+        got = new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()
+          .then(function (b) { return new Uint8Array(b); });
+      } else { got = Promise.reject(new Error('method ' + method + ' in ' + name)); }
+      return got.then(function (b) { return { name: name, text: dec.decode(b) }; });
     }
-    next();
+    for (k = v.getUint16(i + 10, true); k > 0; k--) {
+      if (v.getUint32(p, true) !== 0x02014b50) { break; }
+      var nlen = v.getUint16(p + 28, true), loc = v.getUint32(p + 42, true);
+      var name = dec.decode(new Uint8Array(buf, p + 46, nlen));
+      var start = loc + 30 + v.getUint16(loc + 26, true) + v.getUint16(loc + 28, true);
+      if (!/\/$/.test(name) && !/(^|\/)__MACOSX\//.test(name)) {
+        jobs.push(entry(v.getUint16(p + 10, true), name, new Uint8Array(buf, start, v.getUint32(p + 20, true))));
+      }
+      p += 46 + nlen + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    }
+    return Promise.all(jobs);
+  }
+  function fileName(title, used) {
+    var b = (title || 'document').replace(/[^A-Za-z0-9._-]+/g, '-'), n = b, i = 2;
+    while (used[n.toLowerCase()]) { n = b + '-' + i; i += 1; }
+    used[n.toLowerCase()] = true;
+    return n + '.md';
+  }
+  function downloadAll() {
+    api('GET', '', null, '?limit=10000').done(function (txt) {
+      var list = [], files = [], index = {}, used = {};
+      try { list = JSON.parse(txt); } catch (e) { list = []; }
+      $.each(list, function (i, d) {
+        var n = fileName(d.title, used);
+        index[n] = { title: d.title, tags: d.tags || '' };
+        files.push({ name: n, text: d.content || '' });
+      });
+      files.push({ name: 'splunky-index.json', text: JSON.stringify(index, null, 1) });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(makeZip(files));
+      a.download = 'splunky-docs-' + stamp() + '.zip';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      status(L.zipped + list.length);
+    }).fail(fail);
+  }
+
+  function readFile(f) {
+    return new Promise(function (ok) {
+      var r = new FileReader();
+      r.onload = function () { ok(r.result); };
+      r.onerror = function () { ok(null); };
+      if (/\.zip$/i.test(f.name)) { r.readAsArrayBuffer(f); } else { r.readAsText(f); }
+    });
+  }
+  function importFiles(files) {
+    var sel = Array.prototype.slice.call(files), items = [], msgs = [];
+    status(L.importing);
+    function addMd(name, text, index) {
+      var base = name.replace(/^.*\//, '');
+      if (!/\.(md|markdown|txt)$/i.test(base)) { return; }
+      if (text.length > MAXCHARS) { msgs.push(L.toobig + base); return; }
+      var meta = index && index[base];
+      items.push({ title: meta ? meta.title : base.replace(/\.(md|markdown|txt)$/i, ''), tags: meta ? meta.tags : null, content: text });
+    }
+    Promise.all($.map(sel, function (f) {
+      return readFile(f).then(function (res) {
+        if (res === null) { msgs.push(L.err + f.name); return; }
+        if (!/\.zip$/i.test(f.name)) { addMd(f.name, String(res)); return; }
+        return readZip(res).then(function (ents) {
+          var index = null;
+          $.each(ents, function (i, e) { if (/(^|\/)splunky-index\.json$/.test(e.name)) { try { index = JSON.parse(e.text); } catch (x) { index = null; } } });
+          $.each(ents, function (i, e) { addMd(e.name, e.text, index); });
+        }, function (err) { msgs.push(L.badzip + f.name + ' (' + err.message + ')'); });
+      });
+    })).then(function () {
+      var byTitle = {}, added = 0, repl = 0;
+      $.each(docs, function (i, d) { byTitle[d.title] = d; });
+      function next() {
+        if (!items.length) {
+          loadList(function () { status(L.imported + (added + repl) + ' (' + L.added + added + ', ' + L.repl + repl + ')' + (msgs.length ? '. ' + msgs.join(' ') : '')); });
+          return;
+        }
+        var it = items.shift(), old = byTitle[it.title];
+        var doc = { title: it.title, tags: it.tags !== null ? it.tags : (old ? old.tags || '' : ''), content: it.content, size: it.content.length, updated: Math.floor(Date.now() / 1000) };
+        var go = old ? api('POST', '/' + encodeURIComponent(old._key), doc) : api('POST', '', doc);
+        go.done(function (txt) {
+          if (old) { repl += 1; } else { added += 1; try { byTitle[it.title] = { _key: JSON.parse(txt)._key, tags: doc.tags }; } catch (x) { } }
+          next();
+        }).fail(function (xhr) { fail(xhr); next(); });
+      }
+      next();
+    });
   }
 
   var EXAMPLES = [
@@ -224,7 +436,11 @@ require(['jquery', 'splunk.util', '../app/splunky/marked.min', '../app/splunky/p
   $('#spd-dl').on('click', download);
   $('#spd-search').on('input', renderList);
   $('#spd-content').on('input', renderPreview);
-  $('#spd-list').on('click', '.spd-item', function () { openDoc($(this).attr('data-key')); });
+  $('#spd-list, #spd-recent').on('click', '.spd-item', function () { openDoc($(this).attr('data-key')); });
+  $('#spd-exp').on('click', exportDb);
+  $('#spd-dlall').on('click', downloadAll);
+  $('#spd-dbfile').on('change', function () { if (this.files && this.files[0]) { readDbFile(this.files[0]); } this.value = ''; });
+  $('#spd-dbok').on('click', importDb);
   $('#spd-file').on('change', function () { importFiles(this.files); this.value = ''; });
   loadList();
 });

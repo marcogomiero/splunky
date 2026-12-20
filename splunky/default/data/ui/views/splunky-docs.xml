@@ -7,7 +7,11 @@
     Usage examples:
       /app/splunky/splunky-docs                  list, open, edit, import and delete documents
       Load examples                              saves the sample runbooks embedded in splunky-docs.js that are not stored yet
-      Import .md                                 reads one or more local .md files and saves each as a document (title = file name)
+      Import .md / .zip                          reads .md files, or the .md files in a .zip: same title updated, others added
+      Download all (.zip)                        downloads every document as <title>.md plus splunky-index.json (titles, tags)
+      Export database                            downloads every document (all fields, _key included) as splunky-docs-<date>.json
+      Import database                            reads such a file and saves it with batch_save: same _key replaced, others added
+    The counters, the recently updated list and the tag chips are drawn by splunky-docs.js from the same list of documents.
     After changing splunky-docs.js open http://<host>:8000/en-US/_bump and click Bump version.
   -->
   <row>
@@ -29,45 +33,78 @@
     <panel id="spd">
       <html>
         <style>
-          #spd .spd-wrap { display: flex; gap: 16px; align-items: flex-start; }
-          #spd .spd-side { width: 300px; flex: none; }
-          #spd .spd-main { flex: 1; min-width: 0; }
-          #spd input.spd-in, #spd textarea.spd-in { width: 100%; box-sizing: border-box; background: #1a1c20; color: #e6e6e6; border: 1px solid #3c444d; border-radius: 3px; padding: 7px 9px; font-size: 14px; font-family: inherit; }
+          #spd { --bg: #15191c; --line: #2c343a; --muted: #9aa5ad; }
+          #spd .spd-stats { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 10px; margin-bottom: 12px; }
+          #spd .spd-stats .st { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+          #spd .spd-stats .n { font-size: 26px; font-weight: 600; color: #e6e6e6; line-height: 32px; }
+          #spd .spd-stats .l { font-size: 12px; color: var(--muted); }
+          #spd .spd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+          #spd .spd-bar .sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
+          #spd .spd-cols { display: flex; gap: 16px; align-items: flex-start; }
+          #spd .spd-side { width: 320px; flex: none; }
+          #spd .spd-main { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+          #spd .spd-h { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin: 4px 0 6px 0; }
+          #spd .spd-h + .spd-h, #spd .spd-list + .spd-h { margin-top: 16px; }
+          #spd input.spd-in, #spd textarea.spd-in { width: 100%; box-sizing: border-box; background: #0f1215; color: #e6e6e6; border: 1px solid #3a434b; border-radius: 6px; padding: 7px 9px; font-size: 14px; font-family: inherit; }
           #spd textarea.spd-in { line-height: 1.45; resize: vertical; font-family: "Splunk Platform Mono", Menlo, Consolas, monospace; font-size: 13px; }
           #spd label.spd-lb { display: block; margin: 10px 0 4px 0; font-weight: bold; }
-          #spd .spd-btns { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
-          #spd button.spd-b, #spd label.spd-fl { background: #2c343a; color: #e6e6e6; border: 1px solid #4a535b; border-radius: 3px; padding: 6px 12px; font-size: 13px; cursor: pointer; display: inline-block; }
+          #spd .spd-btns { display: flex; gap: 8px; margin: 10px 0 0 0; flex-wrap: wrap; }
+          #spd button.spd-b, #spd label.spd-fl { background: #2c343a; color: #e6e6e6; border: 1px solid #4a535b; border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer; display: inline-block; }
+          #spd button.spd-b:hover, #spd label.spd-fl:hover { background: #353e45; }
+          #spd button.spd-b, #spd label.spd-fl { margin: 0; line-height: 18px; font-weight: normal; vertical-align: middle; box-sizing: border-box; }
+          #spd button.spd-b.main { font-weight: bold; }
           #spd button.spd-b.main { background: #4A7F28; border-color: #4A7F28; color: #ffffff; font-weight: bold; }
+          #spd button.spd-b.main:hover { background: #3f6d22; }
           #spd button:focus-visible, #spd label.spd-fl:focus-within, #spd input:focus-visible, #spd textarea:focus-visible { outline: 2px solid #F8BE34; outline-offset: 2px; }
           #spd button.spd-b.warn { border-color: #d6563c; }
-          #spd .spd-list { margin-top: 8px; max-height: 560px; overflow: auto; }
-          #spd .spd-item { padding: 8px 10px; border-bottom: 1px solid #2c343a; cursor: pointer; }
-          #spd .spd-item:hover { background: #232a30; }
-          #spd .spd-item.on { background: #1f3a15; border-left: 3px solid #65A637; }
-          #spd .spd-item .t { font-weight: bold; }
-          #spd .spd-item .m { color: #9aa4ae; font-size: 12px; }
-          #spd .spd-status { color: #9aa4ae; font-size: 13px; min-height: 18px; }
-          #spd .spd-empty { color: #9aa4ae; padding: 20px 0; }
+          #spd .spd-list { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: auto; }
+          #spd #spd-list { max-height: 480px; margin-top: 8px; }
+          #spd .spd-item { padding: 8px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
+          #spd .spd-item:last-child { border-bottom: 0; }
+          #spd .spd-item:hover { background: #1d2328; }
+          #spd .spd-item.on { background: #1f3a15; box-shadow: inset 3px 0 0 #65A637; }
+          #spd .spd-item .t { font-weight: 600; }
+          #spd .spd-item .m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; color: var(--muted); font-size: 12px; }
+          #spd .spd-chip { background: #22292f; border: 1px solid #3a434b; border-radius: 9px; padding: 0 7px; font-size: 12px; line-height: 17px; color: #c3cbd4; }
+          #spd .spd-item .d { margin-left: auto; }
+          #spd .spd-status { color: var(--muted); font-size: 13px; min-height: 18px; margin: 4px 0 10px 0; }
+          #spd .spd-empty { color: var(--muted); padding: 14px 12px; }
           #spd h4.spd-ph { margin: 16px 0 6px 0; }
-          #spd .spd-prev { background: #1e2327; border-radius: 3px; padding: 4px 16px 12px 16px; line-height: 1.55; }
+          #spd .spd-prev { background: #0f1215; border-radius: 6px; padding: 4px 16px 12px 16px; line-height: 1.55; }
           #spd .spd-prev h1, #spd .spd-prev h2, #spd .spd-prev h3 { margin: 16px 0 8px 0; }
-          #spd .spd-prev code { background: #2c343a; padding: 1px 5px; border-radius: 3px; font-family: "Splunk Platform Mono", Menlo, Consolas, monospace; font-size: 12.5px; }
-          #spd .spd-prev pre { background: #14181b; padding: 10px 12px; border-radius: 3px; overflow: auto; }
+          #spd .spd-prev code { background: #22292f; padding: 1px 5px; border-radius: 3px; border: 0; font-family: "Splunk Platform Mono", Menlo, Consolas, monospace; font-size: 12.5px; }
+          #spd .spd-prev pre { background: #14181b; padding: 10px 12px; border-radius: 4px; overflow: auto; }
           #spd .spd-prev pre code { background: none; padding: 0; }
           #spd .spd-prev table { border-collapse: collapse; margin: 8px 0; }
           #spd .spd-prev th, #spd .spd-prev td { border: 1px solid #3c444d; padding: 5px 10px; text-align: left; }
-          #spd .spd-prev blockquote { border-left: 3px solid #4a535b; margin: 8px 0; padding: 2px 12px; color: #c3cbd4; }
+          #spd .spd-prev blockquote { border-left: 3px solid #F8BE34; margin: 8px 0; padding: 2px 12px; color: #c3cbd4; font-size: 13px; }
           #spd .spd-prev a { color: #6fb7e8; }
         </style>
-        <div class="spd-wrap">
+        <div class="spd-stats" aria-live="polite">
+          <div class="st"><div class="n" id="spd-n">0</div><div class="l">documents</div></div>
+          <div class="st"><div class="n" id="spd-kb">0</div><div class="l">KB of text</div></div>
+          <div class="st"><div class="n" id="spd-tg">0</div><div class="l">tags</div></div>
+          <div class="st"><div class="n" id="spd-last">-</div><div class="l">last change</div></div>
+        </div>
+        <div class="spd-bar">
+          <button class="spd-b main" id="spd-new" type="button">New</button>
+          <button class="spd-b" id="spd-ex" type="button">Load examples</button>
+          <label class="spd-fl" for="spd-file">Import .md / .zip</label>
+          <input type="file" id="spd-file" accept=".md,.markdown,.txt,.zip" multiple="multiple" style="display:none"/>
+          <button class="spd-b" id="spd-dlall" type="button">Download all (.zip)</button>
+          <span class="sep"></span>
+          <button class="spd-b" id="spd-exp" type="button">Export database</button>
+          <label class="spd-fl" for="spd-dbfile">Import database</label>
+          <input type="file" id="spd-dbfile" accept=".json,application/json" style="display:none"/>
+          <button class="spd-b main" id="spd-dbok" type="button" style="display:none"></button>
+        </div>
+        <div class="spd-status" id="spd-status" role="status"></div>
+        <div class="spd-cols">
           <div class="spd-side">
-            <div class="spd-btns">
-              <button class="spd-b main" id="spd-new" type="button">New</button>
-              <button class="spd-b" id="spd-ex" type="button">Load examples</button>
-              <label class="spd-fl" for="spd-file">Import .md</label>
-              <input type="file" id="spd-file" accept=".md,.markdown,.txt" multiple="multiple" style="display:none"/>
-            </div>
-            <input class="spd-in" id="spd-search" type="text" placeholder="Search documents"/>
+            <div class="spd-h">Recently updated</div>
+            <div class="spd-list" id="spd-recent"></div>
+            <div class="spd-h">All documents <span id="spd-count"></span></div>
+            <input class="spd-in" id="spd-search" type="text" placeholder="Search documents" aria-label="Search documents"/>
             <div class="spd-list" id="spd-list"></div>
           </div>
           <div class="spd-main">
@@ -85,7 +122,6 @@
                 <button class="spd-b warn" id="spd-del" type="button">Delete</button>
               </div>
             </div>
-            <div class="spd-status" id="spd-status"></div>
             <div id="spd-prevbox" style="display:none">
               <h4 class="spd-ph">Preview</h4>
               <div class="spd-prev" id="spd-prev"></div>

@@ -3,6 +3,23 @@
 Every released version has an entry here. The file is also included in the package.
 Entries are named version+build, the same as the Git tag without the leading v.
 
+## 1.8.4+16
+
+- Documents page: new button Download all (.zip). It saves every document as `<title>.md` in `splunky-docs-<date>.zip`, plus `splunky-index.json` with the exact title and the tags of each file.
+- Import .md became Import .md / .zip: it reads `.md` files and also the `.md` files inside a `.zip`, from this page or from other tools (stored or deflated). With `splunky-index.json` in the zip, titles and tags come from it. A document with the same title is updated and keeps its tags, the others are added; the message says how many are new and how many updated. Before, importing a file with an existing title made a second document.
+- The examples page (splunky-examples) was redone and is much shorter: two cards side by side, "In a dashboard" and "In a search", each with one sentence and one snippet. Panel tokens, playbook header and scheduled search are in sections that open on click. The two working examples are below, each with its own title.
+
+## 1.8.3+15
+
+- The Documents page (splunky-docs) was rebuilt. Four counters at the top show the number of documents, the KB of text, the number of distinct tags and the date of the last change. The left column has "Recently updated" (the five most recently changed documents) and "All documents (N)" with the search box. Every document shows its tags as chips and the date of its last change.
+- New buttons Export database and Import database. Export downloads every document of the collection `splunky_docs`, with all its fields and the `_key`, as `splunky-docs-<date>.json`, the same format as a curl export of the collection. Import reads such a file, says how many documents it holds and imports them after a second click on "Import N documents", with batch_save in groups of 100. A document with the same `_key` is replaced, the others are added, documents in the collection that are not in the file are kept. A file that is not a JSON list of documents with title and content is refused with a message.
+- Same look as the panel: cards with rounded corners, green main buttons, yellow focus outline.
+
+## 1.8.2+14
+
+- The bot of the panel splunky-ask moves also when idle: the face floats, the eyes look around now and then and the antenna sends out a fading wave. Nothing flashes. With reduced motion the eyes stop, the float and the wave go on.
+- README: animated picture of the bot at rest (docs/images/splunky-alive.gif).
+
 ## 1.8.1+13
 
 - The command | splunky never sends the prompt to the model when the searches return no rows, whatever the key `when` says and also without `watch=true`. The output has `send=0` and the reason "no rows in the searches". Before, with `when: changed` the first run sent even without rows. When nothing is sent the state in `splunky_state` is not written.
